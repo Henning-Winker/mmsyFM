@@ -81,3 +81,18 @@ test_that("the app runs the Adriatic management-plan rules from the assessed sta
     expect_equal(unname(r[[1]]$init$B[1, ] / rv$sys$K), rv$sys$dep_now, tolerance = 1e-6)
   })
 })
+
+test_that("the app loads the training system with landing sites", {
+  skip_if_not_installed("shiny")
+  app <- new.env()
+  src <- readLines(system.file("shiny", "mmsyFM", "app.R", package = "mmsyFM"))
+  eval(parse(text = src[!grepl("^shinyApp\\(", src)]), envir = app)
+  shiny::testServer(app$server, {
+    session$setInputs(preset = "training", tr_sites = FALSE, gamma = 1.5, season_amp = 0)
+    expect_equal(rv$sys$S, 6)
+    expect_true(grepl("Active vessels", output$segments))
+    session$setInputs(tr_sites = TRUE)
+    expect_equal(nrow(rv$sys$sites), 3)
+    expect_true(grepl("Harbour", output$frame_tab))
+  })
+})

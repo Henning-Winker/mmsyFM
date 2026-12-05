@@ -1,0 +1,6 @@
+"metier","tactic","ground","cost","x","y"
+"SSF_coastal","Small-scale gillnet, trap and jig (coastal)","coastal",21.878588194083,5,NA
+"TR_inner","Trawl inner shelf (15-40 m)","inner shelf",17.3449685011656,25,NA
+"TR_outer","Trawl outer shelf (40-80 m)","outer shelf",7.54403347882443,65,NA
+"PS_mackerel","Mackerel purse seine","offshore",6.44362425524294,45,25
+"PS_anchovy","Light-luring anchovy purse seine","offshore",13.0979672237333,35,75

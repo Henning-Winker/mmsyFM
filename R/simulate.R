@@ -238,7 +238,7 @@ ms_simulate <- function(sys, caps, years = 100, gamma = 1.5,
         acc <- seg_access(sys, g, home_only = sys$loyalty[g] >= 1)
         # revenue and cost per day of a vessel of mean efficiency: allocation-weighted
         # when the segment fishes, otherwise its best open metier
-        val <- cpue_last * matrix(sys$eff[g, ], n, M, byrow = TRUE) * (opm > 0)   # realised: already net of closure
+        val <- cpue_last * matrix(sys$eff[g, ] * seg_reach(sys, g), n, M, byrow = TRUE) * (opm > 0)   # realised: already net of closure
         cst <- cost_m * cseg[, g] + matrix(seg_travel(sys, g), n, M, byrow = TRUE)
         net <- val - cst; net[, !acc] <- -Inf
         best <- max.col(net, ties.method = "first")
@@ -366,4 +366,11 @@ seg_travel <- function(sys, g) {
   L <- nrow(sys$dist)
   w <- sys$site_share[g, ] * matrix(sys$reach[g, , ], L, sys$M)
   tc * colSums(w * sys$dist) / pmax(colSums(w), 1e-12)
+}
+
+# Mean reach of a segment on each metier (share of a day spent fishing), over its sites
+seg_reach <- function(sys, g) {
+  if (is.null(sys$reach)) return(rep(1, sys$M))
+  L <- dim(sys$reach)[2]
+  colSums(sys$site_share[g, ] * matrix(sys$reach[g, , ], L, sys$M))
 }

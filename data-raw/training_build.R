@@ -36,7 +36,7 @@ met <- data.frame(
   tactic = c("Small-scale gillnet, trap and jig (coastal)", "Trawl inner shelf (15-40 m)",
              "Trawl outer shelf (40-80 m)", "Mackerel purse seine", "Light-luring anchovy purse seine"),
   ground = c("coastal", "inner shelf", "outer shelf", "offshore", "offshore"),
-  x = c(5, 25, 65, 45, 35), y = c(50, 50, 50, 25, 75))             # km from the coast (x)
+  x = c(5, 25, 65, 45, 35), y = c(NA, NA, NA, 25, 75))   # km offshore (x); NA y = a band along the coast
 
 # expert overlap: main fishery 1, secondary 0.5, by-catch 0.2; scaled by r below
 ov <- rbind(

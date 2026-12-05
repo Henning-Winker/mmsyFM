@@ -18,7 +18,9 @@
 #' @param metiers data frame, one row per métier, with column `metier`;
 #'   optional `tactic`, `ground`, `cost` (cost per day of a vessel with
 #'   efficiency 1) and `x`, `y` (position of the métier's ground, in km, needed
-#'   with `sites`). Without `cost`, costs are `cost_share` times each
+#'   with `sites`; a ground with `y` = `NA` is a band along the coast at
+#'   distance `x` offshore, e.g. a coastal or shelf zone, and its distance from
+#'   a site is measured in `x` only). Without `cost`, costs are `cost_share` times each
 #'   métier's unfished revenue rate.
 #' @param catchability catchability of each stock in each métier: a matrix
 #'   (métiers x stocks, with dimnames) or a data frame with a `metier`
@@ -63,9 +65,11 @@
 #' logbook simulator (used by the casimir catch-survey trainer). Each
 #' segment's vessels are spread over the landing sites (`sites`, `site_mix`).
 #' A vessel chooses among the métiers open to its segment (home métiers and
-#' `loyalty` as before), but each métier's weight is multiplied by its reach
-#' from the vessel's site, exp(-(d / range)^2) (or d <= range), and the trip
-#' costs `travel_cost` x d more per day. Grounds out of reach of a site are
+#' `loyalty` as before) by expected profit, with the reach of each ground
+#' from the vessel's site, exp(-(d / range)^2) (or d <= range): the share of a
+#' day spent fishing there (the rest is travel). Reach scales the catch per
+#' day and the fishing mortality of a day, and a trip costs `travel_cost` x d
+#' more per day. Grounds out of reach of a site are
 #' not fished from it, so closures displace effort only to grounds the
 #' displaced vessels can reach. Without `sites`, or with infinite ranges and
 #' no travel cost, results are those of the model without sites.
@@ -151,11 +155,13 @@ ms_system <- function(species, metiers, catchability, segments, sites = NULL, si
   } else {
     sites_df <- as.data.frame(sites)
     need(sites_df, c("site", "x", "y"), "sites")
-    if (is.null(metiers$x) || is.null(metiers$y) || anyNA(metiers$x) || anyNA(metiers$y))
-      stop("with `sites`, `metiers` needs the ground positions `x` and `y`", call. = FALSE)
+    if (is.null(metiers$x) || anyNA(metiers$x))
+      stop("with `sites`, `metiers` needs the ground positions `x` (and `y`, or NA for a band along the coast)", call. = FALSE)
+    my <- if (is.null(metiers$y)) rep(NA_real_, M) else as.numeric(metiers$y)
     L <- nrow(sites_df); ls <- as.character(sites_df$site)
     if (anyDuplicated(ls)) stop("site names must be unique", call. = FALSE)
-    dist <- sqrt(outer(sites_df$x, metiers$x, "-")^2 + outer(sites_df$y, metiers$y, "-")^2)
+    dy <- outer(sites_df$y, my, "-"); dy[is.na(dy)] <- 0            # bands: offshore distance only
+    dist <- sqrt(outer(sites_df$x, metiers$x, "-")^2 + dy^2)
     dimnames(dist) <- list(ls, met)
     type <- as.character(sites_df$type %||% rep("site", L))
     site_share <- t(vapply(seg, function(g) {
@@ -193,7 +199,7 @@ ms_system <- function(species, metiers, catchability, segments, sites = NULL, si
 
   mt <- data.frame(name = met, tactic = metiers$tactic %||% met, ground = metiers$ground %||% NA,
                    stringsAsFactors = FALSE)
-  if (!is.null(metiers$x) && !is.null(metiers$y)) { mt$x <- as.numeric(metiers$x); mt$y <- as.numeric(metiers$y) }
+  if (!is.null(metiers$x)) { mt$x <- as.numeric(metiers$x); mt$y <- if (is.null(metiers$y)) NA_real_ else as.numeric(metiers$y) }
   structure(list(
     species = sp, code = as.character(species$code %||% abbreviate(sp, 3)),
     group = as.character(species$group %||% rep("stock", S)),

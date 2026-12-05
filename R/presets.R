@@ -151,9 +151,10 @@ adriatic_system_draft <- function() {
 #'
 #' Stock data (r, K, 2024 depletion) come from mmsyapp, as in
 #' [got_system_draft()]; anchovy is indicative and free. Catchability starts
-#' from an expert overlap matrix scaled by r; daily costs were tuned to active
-#' days of 12/6/82% and catchability conditioned on the 2024 depletions
-#' (B/Bmsy limited to 0.05-1.5). Prices are relative and indicative. Build
+#' from an expert overlap matrix scaled by r; daily costs and catchability
+#' were calibrated so that the status quo matches the 2024 depletions (B/Bmsy
+#' limited to 0.05-1.5; all within 0.015), with active days of about
+#' 14/4/82% (trawl / purse seine / small-scale; all purse seiners active). Prices are relative and indicative. Build
 #' script: `data-raw/training_build.R` in the source repository.
 #'
 #' With `sites = TRUE`, three landing sites of the types used in the casimir

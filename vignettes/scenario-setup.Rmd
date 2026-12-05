@@ -505,6 +505,13 @@ round(otranto[9:12, c("OTB_18slope", "LLS_18deep")], 2)
    days.
 5. **Behaviour.** Choose `gamma` (profit preference; 1.5 is a moderate
    default) and check where the days go.
+5b. **Fleet units and landing sites** (optional). Give each segment its
+   `vessels`, `days_per_vessel` and `days_per_trip`, so that capacity and
+   results read in vessels and trips (`ms_fleet_units()`). With landing
+   sites (`sites`, `site_mix`), ground positions (`x`, `y`) and a `range`
+   by segment, vessels fish only the grounds they can reach; `ms_frame()`
+   gives the status quo as a frame survey. See `vignette("training")`,
+   card 5.
 6. **Calibrate.** `ms_tune()` for the day shares (with a status target),
    then `ms_condition()` if the status of each stock is known: on B/Bmsy
    when stocks are near equilibrium, on F/Fmsy (`on = "F"`) when they are

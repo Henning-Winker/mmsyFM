@@ -4,10 +4,13 @@
 #'
 #' share_gm = sum over landing sites l of site_share_gl x
 #'   [loyalty_g * P(m | home_g, l) + (1 - loyalty_g) * P(m | all, l)]
-#' P(m | set, l) proportional to open_m * reach_glm * pmax(profit_glm, 0)^gamma,
-#' with the segment's own profit per unit (nominal) effort from site l
-#'   profit_glm = eff_gm * value_m - cost_m - travel_cost_g * d_lm
-#' (one site with reach 1 and no travel cost without landing sites).
+#' P(m | set, l) proportional to open_m * pmax(profit_glm, 0)^gamma (metiers
+#' out of reach excluded), with the segment's own profit per unit (nominal)
+#' effort from site l
+#'   profit_glm = reach_glm * eff_gm * value_m - cost_m - travel_cost_g * d_lm
+#' where reach (0-1) is the share of a day spent fishing on the ground (the
+#' rest is travel); it also scales the effective effort. Without landing
+#' sites there is one site with reach 1 and no travel cost.
 #' gamma = 0: profit-blind (equal shares); larger gamma: stronger preference
 #' for the most profitable metier. Returns an n x M matrix of nominal effort
 #' by metier, with attributes "by_seg" (n x G x M nominal effort) and
@@ -41,11 +44,13 @@ allocate_effort <- function(sys, value, E_seg, gamma, open = 1, cost = 0, by_seg
   for (g in seq_len(sys$G)) {
     effg <- matrix(sys$eff[g, ], n, M, byrow = TRUE)
     if (!is.null(emult)) effg <- effg * emult[, g]     # mean efficiency of the active vessels
-    gross <- value * effg - cost * cseg[, g]
     for (l in which(ss[g, ] > 0)) {
+      rch <- matrix(reach[g, l, ], n, M, byrow = TRUE)  # share of a day spent fishing
       tr <- tc[g] * dist[l, ]                          # travel cost per day from site l
+      effl <- effg * rch
+      gross <- value * effl - cost * cseg[, g]
       util <- if (gamma == 0) matrix(1, n, M) else pmax(sweep(gross, 2, tr), 0)^gamma
-      util <- util * op * matrix(reach[g, l, ], n, M, byrow = TRUE)
+      util <- util * op * (rch > 1e-6)
       for (part in c("home", "free")) {
         lam <- (if (part == "home") sys$loyalty[g] else 1 - sys$loyalty[g]) * ss[g, l]
         if (lam == 0) next
@@ -54,7 +59,7 @@ allocate_effort <- function(sys, value, E_seg, gamma, open = 1, cost = 0, by_seg
         tot <- rowSums(u)
         p <- u / ifelse(tot > 0, tot, 1)          # rows with no profitable option: no effort
         E_add <- p * (lam * E_seg[, g])
-        E_m <- E_m + E_add; E_eff <- E_eff + E_add * effg
+        E_m <- E_m + E_add; E_eff <- E_eff + E_add * effl
         E_gm[, g, ] <- E_gm[, g, ] + E_add
         if (tc[g] > 0) trav[, g] <- trav[, g] + as.vector(E_add %*% tr)
       }

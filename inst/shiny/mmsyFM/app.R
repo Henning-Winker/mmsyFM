@@ -82,8 +82,8 @@ tips <- list(
 info <- function(id, label) tagList(label, tags$span(class = "info", `data-toggle` = "tooltip",
   `data-placement` = "right", `data-html` = "true", title = tips[[id]], HTML("&#9432;")))
 
-guide_html <- function(file = "how-it-works.md") {
-  f <- system.file("guide", file, package = "mmsyFM")
+guide_html <- function(file = "how-it-works.md", dir = "guide") {
+  f <- if (dir == "") system.file(file, package = "mmsyFM") else system.file(dir, file, package = "mmsyFM")
   if (!nzchar(f) || !requireNamespace("commonmark", quietly = TRUE))
     return(p("The guide needs the commonmark package; see also vignette('how-it-works', 'mmsyFM')."))
   md <- paste(readLines(f, encoding = "UTF-8"), collapse = "\n")
@@ -281,6 +281,10 @@ ui <- navbarPage(
         actionButton("run_tu", "Tune", class = "btn-primary")),
       mainPanel(width = 9, h4("Tuned rule"), tableOutput("tu_best"), h4("Grid"), tableOutput("tu_table")))),
 
+  # ---- Training cards -------------------------------------------------------
+  tabPanel("Training cards",
+    fluidRow(column(8, offset = 1, class = "guide", guide_html("training-cards.md")))),
+
   # ---- Management options ---------------------------------------------------
   tabPanel("Management options",
     fluidRow(column(8, offset = 1, class = "guide", guide_html("management-options.md")))),
@@ -292,7 +296,13 @@ ui <- navbarPage(
     withMathJax(),
     tags$script(HTML("$(document).on('shown.bs.tab', 'a[data-value=\\'Guide\\']', function() {
       if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub]); });")),
-    fluidRow(column(8, offset = 1, class = "guide", guide_html())))
+    fluidRow(column(8, offset = 1, class = "guide", guide_html()))),
+
+  # ---- Logbook: what changed ------------------------------------------------
+  tabPanel("Logbook",
+    fluidRow(column(8, offset = 1, class = "guide",
+      p(class = "note", "Prototype: the app is still being developed. What changed, newest first:"),
+      guide_html("NEWS.md", dir = ""))))
 )
 
 server <- function(input, output, session) {

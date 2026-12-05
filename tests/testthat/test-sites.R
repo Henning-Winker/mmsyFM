@@ -60,3 +60,18 @@ test_that("site_mix spreads vessels over sites by type, and ms_frame reports the
   sys2 <- read_ms_system(d, "x")
   expect_equal(sys2$site_share, sys$site_share)
 })
+
+test_that("training system loads with fleet units and optional sites", {
+  sys <- training_system()
+  expect_equal(sys$S, 6); expect_equal(sys$M, 5); expect_equal(sys$G, 3)
+  expect_equal(unname(sys$capacity), c(60000, 14400, 450000))
+  expect_null(sys$sites)
+  s2 <- training_system(sites = TRUE)
+  expect_equal(nrow(s2$sites), 3)
+  expect_equal(unname(rowSums(s2$site_share)), rep(1, 3))
+  skip_on_cran()
+  sq <- ms_status_quo(sys, capacity = sys$capacity, gamma = 1.5, years = 300)
+  tg <- 2 * utils::read.csv(system.file("extdata", "got_species.csv", package = "mmsyFM"))$dep_2024[
+    match(c("SHR", "IMK", "SQD", "TBR", "SHK"), utils::read.csv(system.file("extdata", "got_species.csv", package = "mmsyFM"))$code)]
+  expect_lt(max(abs(sq$BBmsy[c(1, 2, 4, 5, 6)] - pmin(tg, 1.5))), 0.03)
+})
