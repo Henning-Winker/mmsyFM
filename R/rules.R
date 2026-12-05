@@ -95,7 +95,7 @@ hcr_effort <- function(sys, Btrig = 0.5, Blim = 0.25, assess_cv = 0.2, assess_rh
   U <- length(units); un <- names(units)
   w <- if (complex_index == "cpue") qmax else rep(1, S)       # cpue: pooled catch rates weight taxa by catchability
   W <- sapply(units, function(m) w * (sys$species %in% m))     # S x U membership weights
-  acc_g <- lapply(seq_len(G), function(g) if (sys$loyalty[g] > 0) sys$home[g, ] > 0 else rep(TRUE, M))
+  acc_g <- lapply(seq_len(G), function(g) seg_access(sys, g, home_only = sys$loyalty[g] > 0))
   own_sp <- sapply(seq_len(G), function(g)
     apply(sys$Q[acc_g[[g]], , drop = FALSE], 2, max) >= own_q * qmax)   # S x G
   # value weights: each stock's potential revenue for the segment (catchability on its
@@ -203,7 +203,7 @@ hcr_effort <- function(sys, Btrig = 0.5, Blim = 0.25, assess_cv = 0.2, assess_rh
 ms_assessment_presets <- function(sys, own_q = 0.5) {
   seg <- names(sys$segments); M <- sys$M
   qmax <- apply(sys$Q, 2, max)
-  acc <- lapply(seq_len(sys$G), function(g) if (sys$loyalty[g] > 0) sys$home[g, ] > 0 else rep(TRUE, M))
+  acc <- lapply(seq_len(sys$G), function(g) seg_access(sys, g, home_only = sys$loyalty[g] > 0))
   val <- sapply(seq_len(sys$G), function(g) colSums(sys$Q[acc[[g]], , drop = FALSE]) * sys$price * sys$K)
   own <- sapply(seq_len(sys$G), function(g) apply(sys$Q[acc[[g]], , drop = FALSE], 2, max) >= own_q * qmax)
   val <- matrix(val, sys$S, sys$G); own <- matrix(own, sys$S, sys$G)

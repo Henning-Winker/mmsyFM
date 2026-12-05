@@ -26,6 +26,8 @@ proc_args <- function(input, sys) list(
   proc_center = input$proc_center, rho = input$proc_rho)
 
 tips <- list(
+  frame = "Registered vessels by landing site and segment, and the status quo's fishing as active vessels (days / days per vessel) and trips: the quantities a frame survey counts (as in the casimir catch-survey trainer).",
+  tr_sites = "Switches on three landing sites (Harbour, Beach, Jetty, as in the casimir catch-survey trainer) and the fishing range of each segment (small-scale 15 km, trawl 50 km, purse seine 150 km). Vessels then fish only the grounds they can reach from their site. Not part of the calibration: compare the status quo with and without to see how a limited range concentrates effort near the ports.",
   preset = "A ready-made system, or upload your own four tables: species, metiers, catchability and segments.",
   season_amp = "How much fishing days vary over the year: 0 = the same every month, 0.3 = plus or minus 30%, peaking in July.",
   capacity = "Registered fleet capacity by segment: the most days the segment could fish in a year. The days actually fished are those of the vessels that break even, so they can be fewer.",
@@ -114,7 +116,12 @@ ui <- navbarPage(
     sidebarLayout(
       sidebarPanel(width = 3,
         selectInput("preset", info("preset", "System"), c("Atlantic example" = "atlantic",
-          "Gulf of Thailand (draft)" = "got", "Adriatic demersal (draft)" = "adriatic", "Upload tables" = "upload")),
+          "Gulf of Thailand (draft)" = "got", "Gulf of Thailand training" = "training",
+          "Adriatic demersal (draft)" = "adriatic", "Upload tables" = "upload")),
+        conditionalPanel("input.preset == 'training'", p(class = "note draft",
+          "For training, not for advice: 6 stocks (shrimps, Indo-Pacific mackerel, anchovies, squids, threadfin breams, sharks),",
+          "trawl / purse seine / small-scale with fleet units in vessels. Stock data from mmsyapp; prices and costs are indicative."),
+          checkboxInput("tr_sites", info("tr_sites", "Landing sites and fishing range"), FALSE)),
         conditionalPanel("input.preset == 'got'", p(class = "note draft",
           "Draft: 20 stock groups (from mmsyapp), trawl / purse seine / small-scale with coastal zoning.",
           "Prices, gear overlaps and costs are indicative; the stocks are conditioned on the 2024 depletions where available.")),
@@ -139,6 +146,7 @@ ui <- navbarPage(
         h4("Status quo"), tableOutput("sq_summary"),
         fluidRow(column(6, h4("Stocks"), tableOutput("sq_stocks")),
                  column(6, h4("Segments"), tableOutput("segments"))),
+        uiOutput("frame_ui"),
         h4("Catchability by metier (relative to each stock's maximum)"),
         plotOutput("q_plot", height = "320px")))),
 
@@ -305,8 +313,9 @@ server <- function(input, output, session) {
   # base system: changes only with the preset or uploaded tables (not with gamma or
   # capacity, so a tuned system is kept)
   observeEvent(list(input$preset, input$f_species, input$f_metiers, input$f_q, input$f_segments,
-                    input$season_amp), {
+                    input$season_amp, input$tr_sites), {
     sys <- if (input$preset == "atlantic") atlantic_system() else if (input$preset == "got") got_system_draft() else
+      if (input$preset == "training") training_system(sites = isTRUE(input$tr_sites)) else
       if (input$preset == "adriatic") adriatic_system_draft() else {
       req(input$f_species, input$f_metiers, input$f_q, input$f_segments)
       rd <- function(f) utils::read.csv(f$datapath, check.names = FALSE, stringsAsFactors = FALSE)
@@ -361,9 +370,23 @@ server <- function(input, output, session) {
   output$sq_stocks <- renderTable(state_table(rv$sq, rv$sys), striped = TRUE)
   output$segments <- renderTable({
     sys <- rv$sys; req(sys)
-    data.frame(Segment = names(sys$segments), Loyalty = sys$loyalty, Efficiency = apply(sys$eff, 1, max),
+    tab <- data.frame(Segment = names(sys$segments), Loyalty = sys$loyalty, Efficiency = apply(sys$eff, 1, max),
                `Daily cost x` = round(sys$cost_seg, 3), `Status quo days` = fmt(rv$sq$E_seg),
                check.names = FALSE)
+    if (!all(is.na(sys$fleet$vessels %||% NA))) {
+      fu <- ms_fleet_units(sys, rv$sq)
+      tab$Vessels <- fmt(fu$vessels); tab$`Active vessels` <- fmt(fu$vessels_active); tab$Trips <- fmt(fu$trips)
+    }
+    if (!is.null(sys$sites)) tab$`Range (km)` <- format(sys$range)
+    tab
+  }, striped = TRUE)
+  # landing sites: the status quo as a frame survey (active vessels and trips by site)
+  output$frame_ui <- renderUI({ req(!is.null(rv$sys$sites))
+    tagList(h4(info("frame", "Landing sites: status quo as a frame survey")), tableOutput("frame_tab")) })
+  output$frame_tab <- renderTable({ sys <- rv$sys; req(sys$sites)
+    f <- ms_frame(sys, rv$sq)
+    data.frame(Site = f$site, Type = f$type, Segment = f$segment, Vessels = fmt(f$vessels),
+               `Active vessels` = fmt(f$vessels_active, 1), Trips = fmt(f$trips), check.names = FALSE)
   }, striped = TRUE)
   output$q_plot <- renderPlot(plot_catchability(req(rv$sys)), res = 110)
 
@@ -434,6 +457,10 @@ server <- function(input, output, session) {
   output$opt_summary <- renderTable({
     o <- opt(); validate(need(isTRUE(o$feasible), paste0("No safeguarded optimum: ", o$reason %||% "no feasible caps", ".")))
     tab <- rbind(summary_table(rv$sq, "Status quo"), summary_table(o, "Safeguarded optimum"))
+    if (!all(is.na(rv$sys$fleet$vessels %||% NA))) {          # days as active vessels by segment
+      va <- rbind(ms_fleet_units(rv$sys, rv$sq)$vessels_active, ms_fleet_units(rv$sys, o)$vessels_active)
+      for (g in seq_len(rv$sys$G)) tab[[paste("Vessels:", names(rv$sys$segments)[g])]] <- fmt(va[, g])
+    }
     for (k in match(o$objective_stocks, rv$sys$code))
       tab[[paste("Catch of", rv$sys$species[k])]] <- fmt(c(attr(rv$sq$summary, "catch")[1, k], o$catch[[k]]))
     tab
