@@ -61,17 +61,22 @@ test_that("site_mix spreads vessels over sites by type, and ms_frame reports the
   expect_equal(sys2$site_share, sys$site_share)
 })
 
-test_that("training system loads with fleet units and optional sites", {
+test_that("training system has landing sites, ranges and a range lever", {
   sys <- training_system()
-  expect_equal(sys$S, 6); expect_equal(sys$M, 5); expect_equal(sys$G, 3)
+  expect_equal(sys$S, 6); expect_equal(sys$M, 6); expect_equal(sys$G, 3)
   expect_equal(unname(sys$capacity), c(60000, 14400, 450000))
-  expect_null(sys$sites)
-  s2 <- training_system(sites = TRUE)
-  expect_equal(nrow(s2$sites), 3)
-  expect_equal(unname(rowSums(s2$site_share)), rep(1, 3))
+  expect_equal(nrow(sys$sites), 3)
+  expect_equal(unname(sys$range), c(60, 150, 15))
+  # small-scale boats reach only the coast in front of their site
+  expect_lt(sys$reach["small_scale", "Beach", "SSF_north"], 1e-6)
+  expect_gt(sys$reach["small_scale", "Beach", "SSF_south"], 0.8)
+  far <- training_system(range = c(trawl = 120))
+  expect_gt(far$reach["trawl", "Harbour", "TR_outer"], sys$reach["trawl", "Harbour", "TR_outer"])
+  expect_equal(far$Q, sys$Q)
+  expect_error(ms_set_range(sys, c(nets = 10)), "named by segment")
   skip_on_cran()
   sq <- ms_status_quo(sys, capacity = sys$capacity, gamma = 1.5, years = 300)
-  tg <- 2 * utils::read.csv(system.file("extdata", "got_species.csv", package = "mmsyFM"))$dep_2024[
-    match(c("SHR", "IMK", "SQD", "TBR", "SHK"), utils::read.csv(system.file("extdata", "got_species.csv", package = "mmsyFM"))$code)]
-  expect_lt(max(abs(sq$BBmsy[c(1, 2, 4, 5, 6)] - pmin(tg, 1.5))), 0.03)
+  got <- utils::read.csv(system.file("extdata", "got_species.csv", package = "mmsyFM"))
+  tg <- pmin(2 * got$dep_2024[match(c("SHR", "IMK", "SQD", "TBR", "SHK"), got$code)], 1.5)
+  expect_lt(max(abs(sq$BBmsy[c(1, 2, 4, 5, 6)] - tg)), 0.03)
 })

@@ -27,7 +27,7 @@ proc_args <- function(input, sys) list(
 
 tips <- list(
   frame = "Registered vessels by landing site and segment, and the status quo's fishing as active vessels (days / days per vessel) and trips: the quantities a frame survey counts (as in the casimir catch-survey trainer).",
-  tr_sites = "Switches on three landing sites (Harbour, Beach, Jetty, as in the casimir catch-survey trainer) and the fishing range of each segment (small-scale 15 km, trawl 50 km, purse seine 150 km). Vessels then fish only the grounds they can reach from their site. Not part of the calibration: compare the status quo with and without to see how a limited range concentrates effort near the ports.",
+  range = "How far each fleet's vessels can fish from their landing site (km). The reach of a ground falls with distance, exp(-(d / range)^2): it is the share of a fishing day spent fishing there, the rest being travel. Grounds out of range are not fished. 1000 = no limit. Changing the range does not redo the calibration: it asks what happens if, for example, trawlers could fish further offshore.",
   preset = "A ready-made system, or upload your own four tables: species, metiers, catchability and segments.",
   season_amp = "How much fishing days vary over the year: 0 = the same every month, 0.3 = plus or minus 30%, peaking in July.",
   capacity = "Registered fleet capacity by segment: the most days the segment could fish in a year. The days actually fished are those of the vessels that break even, so they can be fewer.",
@@ -120,8 +120,8 @@ ui <- navbarPage(
           "Adriatic demersal (draft)" = "adriatic", "Upload tables" = "upload")),
         conditionalPanel("input.preset == 'training'", p(class = "note draft",
           "For training, not for advice: 6 stocks (shrimps, Indo-Pacific mackerel, anchovies, squids, threadfin breams, sharks),",
-          "trawl / purse seine / small-scale with fleet units in vessels. Stock data from mmsyapp; prices and costs are indicative."),
-          checkboxInput("tr_sites", info("tr_sites", "Landing sites and fishing range"), FALSE)),
+          "trawl / purse seine / small-scale counted in vessels, fishing from three landing sites within their range.",
+          "Stock data from mmsyapp; prices and costs are indicative. Exercises: tab Training cards.")),
         conditionalPanel("input.preset == 'got'", p(class = "note draft",
           "Draft: 20 stock groups (from mmsyapp), trawl / purse seine / small-scale with coastal zoning.",
           "Prices, gear overlaps and costs are indicative; the stocks are conditioned on the 2024 depletions where available.")),
@@ -134,6 +134,7 @@ ui <- navbarPage(
           fileInput("f_q", "catchability.csv"), fileInput("f_segments", "segments.csv"),
           numericInput("season_amp", info("season_amp", "Effort seasonality"), 0, 0, 1, 0.1)),
         uiOutput("cap_inputs"),
+        uiOutput("range_ui"),
         sliderInput("gamma", info("gamma", "How strongly fishers chase profit"), 0, 3, 1.5, 0.25),
         uiOutput("gamma_help"),
         hr(),
@@ -323,9 +324,9 @@ server <- function(input, output, session) {
   # base system: changes only with the preset or uploaded tables (not with gamma or
   # capacity, so a tuned system is kept)
   observeEvent(list(input$preset, input$f_species, input$f_metiers, input$f_q, input$f_segments,
-                    input$season_amp, input$tr_sites), {
+                    input$season_amp), {
     sys <- if (input$preset == "atlantic") atlantic_system() else if (input$preset == "got") got_system_draft() else
-      if (input$preset == "training") training_system(sites = isTRUE(input$tr_sites)) else
+      if (input$preset == "training") training_system() else
       if (input$preset == "adriatic") adriatic_system_draft() else {
       req(input$f_species, input$f_metiers, input$f_q, input$f_segments)
       rd <- function(f) utils::read.csv(f$datapath, check.names = FALSE, stringsAsFactors = FALSE)
@@ -334,7 +335,7 @@ server <- function(input, output, session) {
                error = function(e) { showNotification(conditionMessage(e), type = "error"); NULL })
     }
     req(sys)
-    rv$sys <- sys
+    rv$base <- sys; rv$sys <- sys
     # weakest-stock tuning target: 0.2 Bmsy for the Atlantic example; the
     # Gulf (and uploads) to the 0.05 Bmsy floor of the F cap
     updateNumericInput(session, "tune_min", value = if (input$preset == "atlantic") 0.2 else 0.05)
@@ -349,6 +350,17 @@ server <- function(input, output, session) {
     tagList(tags$label(info("capacity", "Capacity (registered days)")),
       lapply(names(sys$segments), function(g)
         numericInput(paste0("cap_", g), g, d[[g]], 1, step = 50)))
+  })
+  # fishing range by segment (systems with landing sites)
+  output$range_ui <- renderUI({ b <- rv$base; req(b, b$sites)
+    tagList(tags$label(info("range", "Fishing range (km from the landing site)")),
+      lapply(names(b$segments), function(g)
+        numericInput(paste0("range_", g), g, if (is.finite(b$range[[g]])) b$range[[g]] else 1000, 1, step = 5))) })
+  observe({ b <- rv$base; req(b, b$sites)
+    r <- vapply(names(b$segments), function(g) { x <- input[[paste0("range_", g)]]
+      if (is.null(x) || is.na(x) || x <= 0) NA_real_ else if (x >= 1000) Inf else x }, 0)
+    if (anyNA(r) || identical(unname(r), unname(b$range))) { if (!identical(rv$sys$range, b$range)) rv$sys <- b; return() }
+    rv$sys <- tryCatch(ms_set_range(b, r), error = function(e) { showNotification(conditionMessage(e), type = "error"); b })
   })
   cap <- reactive({
     sys <- rv$sys; req(sys); d <- cap_default(sys)
@@ -368,7 +380,7 @@ server <- function(input, output, session) {
       tu <- ms_tune(sys, shares = sh / sum(sh), status = c(min = input$tune_min), cap = cap(),
                     gamma = input$gamma, verbose = FALSE)
     })
-    rv$sys <- tu
+    rv$base <- tu; rv$sys <- tu
     showNotification(sprintf("Tuned (max error %.3f)", attr(tu, "max_error")))
   })
   output$share_inputs <- renderUI({

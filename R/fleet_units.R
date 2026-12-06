@@ -65,3 +65,40 @@ seg_days <- function(sys, days) {
   if (length(E) != sys$G || anyNA(E)) stop("`days` must give the days of every segment", call. = FALSE)
   stats::setNames(E, seg)
 }
+
+#' Change the fishing range of fleet segments
+#'
+#' Recomputes the reach of each segment's vessels from their landing sites
+#' with new ranges (km), e.g. to ask what happens if trawlers could fish
+#' further offshore. Everything else in the system (catchability, costs,
+#' calibration) stays as it is.
+#'
+#' @param sys an `ms_system` with landing sites.
+#' @param range named vector of ranges by segment (km; `Inf` = no limit);
+#'   segments not named keep their range.
+#' @param shape reach kernel, `"decay"` or `"hard"` (default: the system's).
+#' @return The `ms_system` with the new ranges.
+#' @export
+#' @examples
+#' sys <- training_system()
+#' sys$range
+#' far <- ms_set_range(sys, c(trawl = 120))
+#' far$range
+ms_set_range <- function(sys, range, shape = sys$range_shape %||% "decay") {
+  if (is.null(sys$sites)) stop("the system has no landing sites", call. = FALSE)
+  seg <- names(sys$segments)
+  if (is.null(names(range)) || !all(names(range) %in% seg))
+    stop("`range` must be named by segment: ", paste(seg, collapse = ", "), call. = FALSE)
+  if (any(range <= 0)) stop("ranges must be positive", call. = FALSE)
+  rng <- sys$range; rng[names(range)] <- range
+  shape <- match.arg(shape, c("decay", "hard"))
+  L <- nrow(sys$dist); M <- sys$M
+  for (g in seq_len(sys$G))
+    sys$reach[g, , ] <- if (!is.finite(rng[g])) 1 else if (shape == "decay") exp(-(sys$dist / rng[g])^2) else (sys$dist <= rng[g]) * 1
+  for (g in seq_len(sys$G)) {
+    can <- colSums(sys$site_share[g, ] * matrix(sys$reach[g, , ], L, M)) > 1e-3
+    if (!any(can & sys$home[g, ] > 0)) stop("segment ", seg[g], " cannot reach any of its home metiers", call. = FALSE)
+  }
+  sys$range <- rng; sys$range_shape <- shape
+  sys
+}

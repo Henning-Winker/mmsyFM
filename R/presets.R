@@ -130,9 +130,9 @@ adriatic_system_draft <- function() {
 #'
 #' **For training and teaching, not for advice.** A simplified Gulf of
 #' Thailand system, built to make the principles of mixed-fishery management
-#' visible with few moving parts: six stocks, five metiers and three fleet
-#' segments with fleet units (vessels, days per vessel, days per trip). Each
-#' stock is there to teach one principle:
+#' visible with few moving parts: six stocks, six metiers, three fleet
+#' segments counted in vessels, and three landing sites with the fishing
+#' range of each fleet. Each stock is there to teach one principle:
 #'
 #' | Stock | Teaches |
 #' |---|---|
@@ -143,36 +143,39 @@ adriatic_system_draft <- function() {
 #' | Threadfin breams (demersal; trawl) | ordinary trawl by-catch |
 #' | Sharks (slow; by-catch of trawl and small-scale) | the choke stock |
 #'
-#' Metiers: small-scale coastal; trawl on the inner and the outer shelf;
-#' purse seine for mackerel and for anchovy (light luring). Segments
-#' (indicative fleet units): trawl 300 vessels x 200 days (3 days per trip),
-#' purse seine 80 x 180, small-scale 3000 boats x 150 days at 0.075 of the
-#' fishing power of an industrial vessel-day.
+#' **Landing sites and range** (as in the casimir catch-survey trainer): a
+#' central Harbour, the base of 240 trawlers and all 80 purse seiners; a
+#' Beach in the south with 1800 small-scale boats; a Jetty in the north with
+#' 1200 small-scale boats and 60 trawlers. Every vessel returns to its home
+#' site. Small-scale boats (range 15 km) reach only the coastal ground in
+#' front of their site (south or north coast); trawlers (60 km) reach the
+#' inner shelf easily and the outer shelf (70 km offshore) only partly;
+#' purse seiners (150 km) reach both of their grounds.
+#'
+#' Fleet units (indicative): trawl 300 vessels x 200 days (3 days per
+#' trip), purse seine 80 x 180, small-scale 3000 boats x 150 days at 0.075 of
+#' the fishing power of an industrial vessel-day.
 #'
 #' Stock data (r, K, 2024 depletion) come from mmsyapp, as in
 #' [got_system_draft()]; anchovy is indicative and free. Catchability starts
 #' from an expert overlap matrix scaled by r; daily costs and catchability
-#' were calibrated so that the status quo matches the 2024 depletions (B/Bmsy
-#' limited to 0.05-1.5; all within 0.015), with active days of about
-#' 14/4/82% (trawl / purse seine / small-scale; all purse seiners active). Prices are relative and indicative. Build
-#' script: `data-raw/training_build.R` in the source repository.
+#' were calibrated, with the sites and ranges in place, so that the status
+#' quo matches the 2024 depletions (B/Bmsy limited to 0.05-1.5). Prices are
+#' relative and indicative. Build script: `data-raw/training_build.R` in the
+#' source repository.
 #'
-#' With `sites = TRUE`, three landing sites of the types used in the casimir
-#' catch-survey trainer (Harbour, Beach, Jetty) and ranges (small-scale 15
-#' km, trawl 50 km, purse seine 150 km) are switched on. They are not part of
-#' the calibration: comparing the two is an exercise (the same fleet with a
-#' limited range concentrates effort near its ports).
-#'
-#' @param sites switch on the landing sites and ranges.
+#' @param range optional named vector of fishing ranges (km) by segment, to
+#'   explore (e.g. `c(trawl = 120)`, or `Inf` for no limit); see
+#'   [ms_set_range()]. The calibration is not redone.
 #' @return An `ms_system`.
-#' @seealso [ms_fleet_units()], [ms_frame()]
+#' @seealso [ms_fleet_units()], [ms_frame()], [ms_set_range()]
 #' @export
 #' @examples
 #' sys <- training_system()
 #' sys
 #' ms_fleet_units(sys)
-training_system <- function(sites = FALSE) {
-  d <- system.file("extdata", package = "mmsyFM")
-  if (!sites) return(read_ms_system(d, "training"))
-  read_ms_system(d, "training", sites = utils::read.csv(file.path(d, "training_sites_optional.csv"), check.names = FALSE))
+training_system <- function(range = NULL) {
+  sys <- read_ms_system(system.file("extdata", package = "mmsyFM"), "training")
+  if (!is.null(range)) sys <- ms_set_range(sys, range)
+  sys
 }

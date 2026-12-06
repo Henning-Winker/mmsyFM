@@ -82,17 +82,17 @@ test_that("the app runs the Adriatic management-plan rules from the assessed sta
   })
 })
 
-test_that("the app loads the training system with landing sites", {
+test_that("the app loads the training system with landing sites and range inputs", {
   skip_if_not_installed("shiny")
   app <- new.env()
   src <- readLines(system.file("shiny", "mmsyFM", "app.R", package = "mmsyFM"))
   eval(parse(text = src[!grepl("^shinyApp\\(", src)]), envir = app)
   shiny::testServer(app$server, {
-    session$setInputs(preset = "training", tr_sites = FALSE, gamma = 1.5, season_amp = 0)
+    session$setInputs(preset = "training", gamma = 1.5, season_amp = 0)
     expect_equal(rv$sys$S, 6)
     expect_true(grepl("Active vessels", output$segments))
-    session$setInputs(tr_sites = TRUE)
-    expect_equal(nrow(rv$sys$sites), 3)
     expect_true(grepl("Harbour", output$frame_tab))
+    session$setInputs(range_trawl = 120, range_purse_seine = 150, range_small_scale = 15)
+    expect_equal(unname(rv$sys$range["trawl"]), 120)
   })
 })
