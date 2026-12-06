@@ -25,6 +25,9 @@
     <loc>https://henning-winker.github.io/mmsyFM/articles/scenario-setup.html</loc>
   </url>
   <url>
+    <loc>https://henning-winker.github.io/mmsyFM/articles/training.html</loc>
+  </url>
+  <url>
     <loc>https://henning-winker.github.io/mmsyFM/authors.html</loc>
   </url>
   <url>
@@ -32,6 +35,9 @@
   </url>
   <url>
     <loc>https://henning-winker.github.io/mmsyFM/news/index.html</loc>
+  </url>
+  <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/adriatic_system_draft.html</loc>
   </url>
   <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/allocate_effort.html</loc>
@@ -67,7 +73,19 @@
     <loc>https://henning-winker.github.io/mmsyFM/reference/ms_condition.html</loc>
   </url>
   <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/ms_fleet_units.html</loc>
+  </url>
+  <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/ms_frame.html</loc>
+  </url>
+  <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/ms_history.html</loc>
+  </url>
+  <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/ms_landscape.html</loc>
+  </url>
+  <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/ms_observe.html</loc>
   </url>
   <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/ms_open_access.html</loc>
@@ -82,10 +100,16 @@
     <loc>https://henning-winker.github.io/mmsyFM/reference/ms_perf_table.html</loc>
   </url>
   <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/ms_set_range.html</loc>
+  </url>
+  <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/ms_shared_q_curve.html</loc>
   </url>
   <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/ms_simulate.html</loc>
+  </url>
+  <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/ms_start.html</loc>
   </url>
   <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/ms_statistics.html</loc>
@@ -149,6 +173,9 @@
   </url>
   <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/theme_ms.html</loc>
+  </url>
+  <url>
+    <loc>https://henning-winker.github.io/mmsyFM/reference/training_system.html</loc>
   </url>
   <url>
     <loc>https://henning-winker.github.io/mmsyFM/reference/write_ms_system.html</loc>

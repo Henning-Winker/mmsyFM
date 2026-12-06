@@ -1,0 +1,7 @@
+"metier","tactic","ground","cost","x","y"
+"SSF_south","Small-scale gillnet and trap, south coast","south coast",19.7962928693778,5,15
+"SSF_north","Small-scale jig and gillnet, north coast","north coast",16.7240848600429,5,85
+"TR_inner","Trawl inner shelf (15-40 m)","inner shelf",18.9079627893781,25,NA
+"TR_outer","Trawl outer shelf (40-80 m)","outer shelf",8.24177033112894,70,NA
+"PS_mackerel","Mackerel purse seine","offshore south",5.81932103455059,45,30
+"PS_anchovy","Light-luring anchovy purse seine","offshore north",13.7414924222222,35,70

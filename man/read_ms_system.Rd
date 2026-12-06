@@ -15,6 +15,6 @@ read_ms_system(dir, prefix, ...)
 }
 \description{
 Reads \verb{<prefix>_species.csv}, \verb{<prefix>_metiers.csv},
-\verb{<prefix>_catchability.csv} and \verb{<prefix>_segments.csv} from a folder and
-passes them to \code{\link[=ms_system]{ms_system()}}.
+\verb{<prefix>_catchability.csv} and \verb{<prefix>_segments.csv} from a folder, and
+\verb{<prefix>_sites.csv} if it exists, and passes them to \code{\link[=ms_system]{ms_system()}}.
 }

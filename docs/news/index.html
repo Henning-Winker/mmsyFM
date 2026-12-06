@@ -23,7 +23,7 @@
 <li class="nav-item dropdown">
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
-    <a class="dropdown-item" href="../articles/scenario-setup.html">Setting up the case studies: Atlantic and Gulf of Thailand</a>
+    <a class="dropdown-item" href="../articles/scenario-setup.html">Setting up the case studies: Atlantic, Gulf of Thailand and Adriatic</a>
     <div class="dropdown-divider"></div>
     <a class="dropdown-item" href="../articles/index.html">More articles...</a>
   </div>
@@ -56,6 +56,24 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="mmsyfm-010">mmsyFM 0.1.0<a class="anchor" aria-label="anchor" href="#mmsyfm-010"></a></h2>
+<div class="section level3">
+<h3 id="id_5-december-fleet-units-landing-sites-training-system-0-1-0">5 December 2026: fleet units, landing sites, training system<a class="anchor" aria-label="anchor" href="#id_5-december-fleet-units-landing-sites-training-system-0-1-0"></a></h3>
+<ul><li>Operating model for multispecies assessments (multispecies JABBA3): <code><a href="../reference/ms_history.html">ms_history()</a></code> runs a system from near unfished through an effort history (develop, peak, settle at the status quo; efficiency creep; profit-driven metier choice), and <code><a href="../reference/ms_observe.html">ms_observe()</a></code> returns catch by species and fleet, nominal effort, indices for anchor stocks, unsorted catch and the truth in the <code>jb3ms_data()</code> format.</li>
+<li>Fleet units: segment columns <code>vessels</code>, <code>days_per_vessel</code> and <code>days_per_trip</code> set the capacity and show days as active vessels and trips (<code><a href="../reference/ms_fleet_units.html">ms_fleet_units()</a></code>; app tables of status quo and optimum).</li>
+<li>Landing sites and fishing range, after the landing layer of cpueTargeting (as used by casimir): <code>ms_system(sites =, site_mix =, range_shape =)</code>, segment columns <code>range</code> and <code>travel_cost</code>, metier ground positions <code>x</code>, <code>y</code>. Vessels fish only the grounds they can reach from their site. <code><a href="../reference/ms_frame.html">ms_frame()</a></code> reports active vessels and trips by site (a frame survey); <code><a href="../reference/ms_set_range.html">ms_set_range()</a></code> changes the range of a segment (app: range by segment in tab 1). Without sites, results are unchanged.</li>
+<li>Training system (<code><a href="../reference/training_system.html">training_system()</a></code>, app preset “Gulf of Thailand training”): 6 stocks, 6 metiers, 3 segments in vessels fishing from three landing sites (Harbour, Beach, Jetty) with ranges, calibrated with the sites in place; vignette “Training” and app tab “Training cards” with six teaching cards; app tab “Logbook” (this list).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="id_23-october-adriatic-draft-management-plans-0-1-0">23 October 2026: Adriatic draft, management plans<a class="anchor" aria-label="anchor" href="#id_23-october-adriatic-draft-management-plans-0-1-0"></a></h3>
+<ul><li>Adriatic demersal draft (<code><a href="../reference/adriatic_system_draft.html">adriatic_system_draft()</a></code>, preset in the app): GFCM GSAs 17-18, ten stocks incl. four Norway lobster functional units, five fleets on five areas; built in <code>data-raw/adriatic_build.R</code>.</li>
+<li>
+<code>ms_condition(on = "F")</code> conditions on assessed F/Fmsy; species column <code>dep_now</code> and <code><a href="../reference/ms_start.html">ms_start()</a></code> start projections from the assessed biomass (option “Start from” in the app).</li>
+<li>Management plans: species columns <code>plan</code> and <code>unit</code>, segment column <code>plan</code>; <code>hcr_effort(segments =)</code>; app rules “HCR plan stocks” and “HCR plan stocks, pooled units” (default when a system defines a plan).</li>
+<li>
+<code>ms_landscape(distribution =)</code>: stock distribution by cell, e.g. from species distribution models.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="id_23-october-assessment-strategies-0-1-0">23 October 2026: assessment strategies<a class="anchor" aria-label="anchor" href="#id_23-october-assessment-strategies-0-1-0"></a></h3>
 <ul><li><p>Assessment strategies in the app: rules with indicator species, species complexes (pooled biomass or CPUE) and nominal assignment of stocks to fleets, compared with the all-stocks rule; defaults from <code><a href="../reference/ms_assessment_presets.html">ms_assessment_presets()</a></code>.</p></li>
 <li><p>First version, ported from the dev-mmsy prototype in cpueTargeting and combined with the multispecies MSY app (mmsyapp).</p></li>
 <li><p>Systems: <code><a href="../reference/ms_system.html">ms_system()</a></code> from four tables; habitat landscape for catchability (<code><a href="../reference/ms_landscape.html">ms_landscape()</a></code>); Atlantic example and Gulf of Thailand draft (<code><a href="../reference/atlantic_system.html">atlantic_system()</a></code>, <code><a href="../reference/got_system_draft.html">got_system_draft()</a></code>).</p></li>
@@ -66,7 +84,9 @@
 <li><p>Performance statistics in the mseviz format (<code><a href="../reference/ms_perf.html">ms_perf()</a></code>), boxplots, trade-offs and colour-coded decision tables (<code><a href="../reference/plot_quilt.html">plot_quilt()</a></code>).</p></li>
 <li><p>Shiny app (<code><a href="../reference/run_app.html">run_app()</a></code>) with a guide and a management-options tab.</p></li>
 </ul></div>
-  </main></div>
+</div>
+  </main><aside class="col-md-3"><nav id="toc"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

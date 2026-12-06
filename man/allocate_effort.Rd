@@ -39,13 +39,19 @@ allocate_effort(
 An n x M matrix of nominal effort by métier, with attributes \code{by_seg} and \code{effective}.
 }
 \description{
-share_gm = loyalty_g * P(m | home_g) + (1 - loyalty_g) * P(m | all)
-P(m | set) proportional to open_m * pmax(profit_gm, 0)^gamma, with the
-segment's own profit per unit (nominal) effort
-profit_gm = eff_gm * value_m - cost_m
+share_gm = sum over landing sites l of site_share_gl x
+\link{loyalty_g * P(m | home_g, l) + (1 - loyalty_g) * P(m | all, l)}
+P(m | set, l) proportional to open_m * pmax(profit_glm, 0)^gamma (metiers
+out of reach excluded), with the segment's own profit per unit (nominal)
+effort from site l
+profit_glm = reach_glm * eff_gm * value_m - cost_m - travel_cost_g * d_lm
+where reach (0-1) is the share of a day spent fishing on the ground (the
+rest is travel); it also scales the effective effort. Without landing
+sites there is one site with reach 1 and no travel cost.
 gamma = 0: profit-blind (equal shares); larger gamma: stronger preference
 for the most profitable metier. Returns an n x M matrix of nominal effort
 by metier, with attributes "by_seg" (n x G x M nominal effort) and
-"effective" (n x M effort weighted by efficiency, which drives F).
+"effective" (n x M effort weighted by efficiency, which drives F) and
+"travel" (n x G travel cost).
 }
 \keyword{internal}

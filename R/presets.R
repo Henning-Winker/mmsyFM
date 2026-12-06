@@ -84,3 +84,98 @@ got_species <- function() {
 got_system_draft <- function() {
   read_ms_system(system.file("extdata", package = "mmsyFM"), "got")
 }
+
+#' Adriatic Sea demersal fisheries system (draft)
+#'
+#' **Draft, indicative only.** The demersal fisheries of the Adriatic Sea
+#' (GFCM geographical subareas 17 and 18) under the multiannual management
+#' plan (Recommendation GFCM/43/2019/5):
+#'
+#' * ten stocks: European hake, red mullet, common sole, deep-water rose
+#'   shrimp (Adriatic part of GSAs 17-20) and Norway lobster in four
+#'   functional units (17C Pomo, 17NW, 17NE, 18), the key stocks of the
+#'   plan (`plan = 1`; the Norway lobster units share the management unit
+#'   `NEP`), plus spottail mantis shrimp and common cuttlefish (assessed, not
+#'   in the plan);
+#' * five areas: western (Italian) and eastern (Croatian) GSA 17, the
+#'   Jabuka/Pomo Pits, the GSA 18 shelf and the upper slope of the South
+#'   Adriatic Pit;
+#' * twelve metiers in five segments: bottom otter trawl (five grounds),
+#'   beam trawl "rapido" for sole, gillnets/trammel nets/pots/creels, and
+#'   bottom longlines in GSA 18 (deep) and eastern GSA 17. Trawl and beam
+#'   trawl are regulated by the plan's effort regime (segment `plan = 1`).
+#'
+#' r and K, catches by fleet and the latest status (B/Btarget, F/Ftarget,
+#' reference years 2023-2024) come from GFCM stock assessments (WGSAD 2024,
+#' SRC-AS 2025, stock assessment forms and benchmarks); the distribution of
+#' stocks across areas follows Panzeri et al. (2024, Fish and Fisheries
+#' 25:187-204). Catchability is the catch per day relative to biomass; daily
+#' costs by metier and catchability by stock were calibrated so that the
+#' status quo reproduces the observed days by metier and the assessed
+#' F/Fmsy. Projections can start from the assessed biomass (`dep_now`, see
+#' [ms_start()]). The build script is `data-raw/adriatic_build.R` in the
+#' source repository; `adriatic_catch.csv` and `adriatic_distribution.csv`
+#' in `extdata` hold the catches by metier and the distribution by area.
+#'
+#' @return An `ms_system`.
+#' @export
+#' @examples
+#' sys <- adriatic_system_draft()
+#' sys$capacity
+adriatic_system_draft <- function() {
+  read_ms_system(system.file("extdata", package = "mmsyFM"), "adriatic")
+}
+
+#' Gulf of Thailand training system
+#'
+#' **For training and teaching, not for advice.** A simplified Gulf of
+#' Thailand system, built to make the principles of mixed-fishery management
+#' visible with few moving parts: six stocks, six metiers, three fleet
+#' segments counted in vessels, and three landing sites with the fishing
+#' range of each fleet. Each stock is there to teach one principle:
+#'
+#' | Stock | Teaches |
+#' |---|---|
+#' | Shrimps (fast, valuable; trawl and small-scale) | the profit driver |
+#' | Indo-Pacific mackerel (purse seine) | a single-fleet target; seasonal closure |
+#' | Anchovies (light-luring purse seine) | optimising for one stock |
+#' | Squids (fast; all three fleets) | a shared resource |
+#' | Threadfin breams (demersal; trawl) | ordinary trawl by-catch |
+#' | Sharks (slow; by-catch of trawl and small-scale) | the choke stock |
+#'
+#' **Landing sites and range** (as in the casimir catch-survey trainer): a
+#' central Harbour, the base of 240 trawlers and all 80 purse seiners; a
+#' Beach in the south with 1800 small-scale boats; a Jetty in the north with
+#' 1200 small-scale boats and 60 trawlers. Every vessel returns to its home
+#' site. Small-scale boats (range 15 km) reach only the coastal ground in
+#' front of their site (south or north coast); trawlers (60 km) reach the
+#' inner shelf easily and the outer shelf (70 km offshore) only partly;
+#' purse seiners (150 km) reach both of their grounds.
+#'
+#' Fleet units (indicative): trawl 300 vessels x 200 days (3 days per
+#' trip), purse seine 80 x 180, small-scale 3000 boats x 150 days at 0.075 of
+#' the fishing power of an industrial vessel-day.
+#'
+#' Stock data (r, K, 2024 depletion) come from mmsyapp, as in
+#' [got_system_draft()]; anchovy is indicative and free. Catchability starts
+#' from an expert overlap matrix scaled by r; daily costs and catchability
+#' were calibrated, with the sites and ranges in place, so that the status
+#' quo matches the 2024 depletions (B/Bmsy limited to 0.05-1.5). Prices are
+#' relative and indicative. Build script: `data-raw/training_build.R` in the
+#' source repository.
+#'
+#' @param range optional named vector of fishing ranges (km) by segment, to
+#'   explore (e.g. `c(trawl = 120)`, or `Inf` for no limit); see
+#'   [ms_set_range()]. The calibration is not redone.
+#' @return An `ms_system`.
+#' @seealso [ms_fleet_units()], [ms_frame()], [ms_set_range()]
+#' @export
+#' @examples
+#' sys <- training_system()
+#' sys
+#' ms_fleet_units(sys)
+training_system <- function(range = NULL) {
+  sys <- read_ms_system(system.file("extdata", package = "mmsyFM"), "training")
+  if (!is.null(range)) sys <- ms_set_range(sys, range)
+  sys
+}

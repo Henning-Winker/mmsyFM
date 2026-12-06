@@ -31,6 +31,7 @@ the management options in `vignette("management-options")`.
 | 8. Projections | `plot_projection()`, `plot_fleet()` |
 | 9. Tuning triggers | `ms_tune_hcr()` |
 | 10. The app | `run_app()` |
+| 11. Operating model for assessments | `ms_history()`, `ms_observe()` |
 
 ```{r}
 library(mmsyFM)
@@ -282,4 +283,30 @@ All of these steps are available interactively:
 
 ```{r, eval = FALSE}
 run_app()
+```
+
+## 11. An operating model for assessments
+
+`ms_history()` runs a system from near unfished through a history of
+fishing effort (by default the fleets develop, peak and settle at the
+status quo), with each segment still choosing its metiers by profit, so
+targeting changes arise from the model itself. `ms_observe()` turns it into
+the data a multispecies assessment sees, in the format of the multispecies
+JABBA3 data function (`jb3ms_data()`): catch by species and fleet, nominal
+effort (without efficiency creep), indices for anchor stocks only, and
+optionally unsorted catch, with the truth (B/Bmsy, H/Hmsy) beside them.
+
+```{r}
+tr <- training_system()
+h <- ms_history(tr, years = 1971:2024, creep = 0.01, nsim = 2)
+d <- ms_observe(h, index = c("SHR", "IMK"), index_type = c("survey", "cpue"),
+                unsorted = list(mixed = list(fleet = "small_scale", species = c("TBR", "SHK"))))
+head(d$catch, 3)
+head(d$indices, 3)
+subset(d$truth, year == 2024)
+```
+
+```{r, eval = FALSE}
+# in JABBA3 (branch multispecies)
+dat <- JABBA3::jb3ms_data(d$catch, d$effort, d$indices, groups = d$groups)
 ```
