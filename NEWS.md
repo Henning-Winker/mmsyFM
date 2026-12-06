@@ -15,11 +15,13 @@
   (as used by casimir): `ms_system(sites =, site_mix =, range_shape =)`,
   segment columns `range` and `travel_cost`, metier ground positions `x`,
   `y`. Vessels fish only the grounds they can reach from their site.
-  `ms_frame()` reports active vessels and trips by site (a frame survey).
-  Without sites, results are unchanged.
+  `ms_frame()` reports active vessels and trips by site (a frame survey);
+  `ms_set_range()` changes the range of a segment (app: range by segment in
+  tab 1). Without sites, results are unchanged.
 * Training system (`training_system()`, app preset "Gulf of Thailand
-  training"): 6 stocks, 5 metiers, 3 segments in vessels, optional landing
-  sites; vignette "Training" and app tab "Training cards" with six
+  training"): 6 stocks, 6 metiers, 3 segments in vessels fishing from three
+  landing sites (Harbour, Beach, Jetty) with ranges, calibrated with the
+  sites in place; vignette "Training" and app tab "Training cards" with six
   teaching cards; app tab "Logbook" (this list).
 
 ## 23 October 2026: Adriatic draft, management plans

@@ -4,10 +4,12 @@
 \alias{training_system}
 \title{Gulf of Thailand training system}
 \usage{
-training_system(sites = FALSE)
+training_system(range = NULL)
 }
 \arguments{
-\item{sites}{switch on the landing sites and ranges.}
+\item{range}{optional named vector of fishing ranges (km) by segment, to
+explore (e.g. \code{c(trawl = 120)}, or \code{Inf} for no limit); see
+\code{\link[=ms_set_range]{ms_set_range()}}. The calibration is not redone.}
 }
 \value{
 An \code{ms_system}.
@@ -15,9 +17,9 @@ An \code{ms_system}.
 \description{
 \strong{For training and teaching, not for advice.} A simplified Gulf of
 Thailand system, built to make the principles of mixed-fishery management
-visible with few moving parts: six stocks, five metiers and three fleet
-segments with fleet units (vessels, days per vessel, days per trip). Each
-stock is there to teach one principle:
+visible with few moving parts: six stocks, six metiers, three fleet
+segments counted in vessels, and three landing sites with the fishing
+range of each fleet. Each stock is there to teach one principle:
 }
 \details{
 \tabular{ll}{
@@ -31,25 +33,26 @@ stock is there to teach one principle:
 }
 
 
-Metiers: small-scale coastal; trawl on the inner and the outer shelf;
-purse seine for mackerel and for anchovy (light luring). Segments
-(indicative fleet units): trawl 300 vessels x 200 days (3 days per trip),
-purse seine 80 x 180, small-scale 3000 boats x 150 days at 0.075 of the
-fishing power of an industrial vessel-day.
+\strong{Landing sites and range} (as in the casimir catch-survey trainer): a
+central Harbour, the base of 240 trawlers and all 80 purse seiners; a
+Beach in the south with 1800 small-scale boats; a Jetty in the north with
+1200 small-scale boats and 60 trawlers. Every vessel returns to its home
+site. Small-scale boats (range 15 km) reach only the coastal ground in
+front of their site (south or north coast); trawlers (60 km) reach the
+inner shelf easily and the outer shelf (70 km offshore) only partly;
+purse seiners (150 km) reach both of their grounds.
+
+Fleet units (indicative): trawl 300 vessels x 200 days (3 days per
+trip), purse seine 80 x 180, small-scale 3000 boats x 150 days at 0.075 of
+the fishing power of an industrial vessel-day.
 
 Stock data (r, K, 2024 depletion) come from mmsyapp, as in
 \code{\link[=got_system_draft]{got_system_draft()}}; anchovy is indicative and free. Catchability starts
 from an expert overlap matrix scaled by r; daily costs and catchability
-were calibrated so that the status quo matches the 2024 depletions (B/Bmsy
-limited to 0.05-1.5; all within 0.015), with active days of about
-14/4/82\% (trawl / purse seine / small-scale; all purse seiners active). Prices are relative and indicative. Build
-script: \code{data-raw/training_build.R} in the source repository.
-
-With \code{sites = TRUE}, three landing sites of the types used in the casimir
-catch-survey trainer (Harbour, Beach, Jetty) and ranges (small-scale 15
-km, trawl 50 km, purse seine 150 km) are switched on. They are not part of
-the calibration: comparing the two is an exercise (the same fleet with a
-limited range concentrates effort near its ports).
+were calibrated, with the sites and ranges in place, so that the status
+quo matches the 2024 depletions (B/Bmsy limited to 0.05-1.5). Prices are
+relative and indicative. Build script: \code{data-raw/training_build.R} in the
+source repository.
 }
 \examples{
 sys <- training_system()
@@ -57,5 +60,5 @@ sys
 ms_fleet_units(sys)
 }
 \seealso{
-\code{\link[=ms_fleet_units]{ms_fleet_units()}}, \code{\link[=ms_frame]{ms_frame()}}
+\code{\link[=ms_fleet_units]{ms_fleet_units()}}, \code{\link[=ms_frame]{ms_frame()}}, \code{\link[=ms_set_range]{ms_set_range()}}
 }

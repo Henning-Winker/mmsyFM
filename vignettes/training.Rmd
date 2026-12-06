@@ -42,7 +42,9 @@ Six stocks, each there to teach one principle:
 | Threadfin breams | demersal; trawl | ordinary trawl by-catch |
 | Sharks | slow; by-catch of trawl and small-scale | the choke stock |
 
-Five metiers (a gear on a ground) in three fleet segments:
+Six metiers (a gear on a ground) in three fleet segments, fishing from
+three landing sites (Harbour, Beach, Jetty, as in the casimir catch survey
+trainer):
 
 ```{r}
 sp <- read.csv(system.file("extdata", "training_species.csv", package = "mmsyFM"))
@@ -56,12 +58,22 @@ boats (150 days). A small-scale boat-day has 0.075 of the fishing power of
 an industrial vessel-day. Days, trips and active vessels are three views of
 the same effort.
 
+Every vessel has a **home landing site** and a **range**: small-scale boats
+15 km (only the coast in front of their site), trawlers 60 km (the inner
+shelf easily, the outer shelf 70 km offshore only partly), purse seiners
+150 km. The reach of a ground is the share of a fishing day spent fishing
+there; the rest is travel.
+
+```{r}
+ms_frame(sys)
+round(sys$reach["trawl", "Harbour", ], 2)
+```
+
 The status quo is the **open-access equilibrium**: every vessel that covers
-its costs goes fishing. Daily costs and catchability were calibrated so
-that each stock sits at its 2024 status from mmsyapp, with about 14 / 4 /
-82% of the active days in trawl / purse seine / small-scale (all 80 purse
-seiners fish; about 260 of 300 trawlers and 2000 of 3000 small-scale boats).
-Anchovy has no assessment and is left free (lightly fished).
+its costs goes fishing. Daily costs and catchability were calibrated, with
+the sites and ranges in place, so that each stock sits at its 2024 status
+from mmsyapp. Today every registered vessel fishes (overcapacity). Anchovy
+has no assessment and is left free (lightly fished).
 
 ```{r}
 sq <- ms_status_quo(sys, capacity = sys$capacity, gamma = 1.5, years = 300)
@@ -141,41 +153,45 @@ In R:
 
 ```{r}
 cl <- ms_closure(sys, "TR_inner", months = 2:5)
-x0 <- ms_simulate(sys, matrix(sq$E_seg, 1), 150, capacity = matrix(sys$capacity, 1), gamma = 1.5)
-x1 <- ms_simulate(sys, matrix(sq$E_seg, 1), 150, capacity = matrix(sys$capacity, 1), gamma = 1.5, open = cl)
-days <- function(x) round(colMeans(x$E_metier[, 1, ]))
+run <- function(s, open = 1) ms_simulate(s, matrix(s$capacity, 1), 300, capacity = matrix(s$capacity, 1),
+                                         gamma = 1.5, avg_years = 20, open = open)
+x0 <- run(sys); x1 <- run(sys, cl)
+days <- function(x) setNames(round(colMeans(x$E_metier[, 1, ])), dimnames(sys$reach)[[3]])
+status <- function(x) setNames(round(colMeans(x$B[, 1, ]) / (sys$K / 2), 2), sp$code)
 rbind(open = days(x0), closed = days(x1))
+rbind(open = status(x0), closed = status(x1))
 ```
 
 **Look for.** Closed days do not disappear: trawlers move to the outer
-shelf, where the sharks are.
+shelf, where the sharks are. But the outer shelf is at the edge of their
+range, so most of those days are spent travelling, the fishing they do
+falls, and sharks and threadfin breams recover.
 
-**Discuss.** When does a closure help the choke stock, and when does it
-only move the problem?
+**Discuss.** Would the closure still help if trawlers could reach the outer
+shelf easily? When does a closure only move the problem?
 
 ## Card 5: landing sites and fishing range
 
-**Question.** Can every vessel reach every ground?
+**Question.** Who can reach which grounds, and what if that changes?
 
-**Do.** Tab *1*, tick "Landing sites and fishing range". The status quo
-now shows a frame survey: vessels and trips by landing site. In R:
+**Do.** Tab *1*: read the *Landing sites* table, then raise the trawl range
+from 60 to 120 km. In R:
 
 ```{r}
-sys_s <- training_system(sites = TRUE)
-sq_s <- ms_status_quo(sys_s, capacity = sys_s$capacity, gamma = 1.5, years = 300)
-head(ms_frame(sys_s, sq_s), 9)
-rbind(no_range = round(sq$BBmsy, 2), with_range = round(sq_s$BBmsy, 2))
+far <- training_system(range = c(trawl = 120))
+x2 <- run(far)
+rbind(range_60 = days(x0), range_120 = days(x2))
+rbind(range_60 = status(x0), range_120 = status(x2))
 ```
 
-**Look for.** Small-scale boats reach only the coastal ground (15 km);
-trawlers (50 km) spend much of a day travelling to the outer shelf, so they
-fish the inner shelf more and the outer shelf less. The
-same fleet with a limited range concentrates its fishing near the ports.
-These are the quantities a **frame survey** counts (see the casimir catch
-survey trainer).
+**Look for.** With a longer range, trawlers fish the outer shelf several
+times more, and the sharks and threadfin breams decline. Range, not only
+the number of vessels, decides where the fishing goes. These are the
+quantities a **frame survey** counts by site (see the casimir catch survey
+trainer).
 
-**Discuss.** How would you find the range of each fleet? What would a
-closure near a beach site do to its small-scale boats?
+**Discuss.** How would you find out each fleet's range? Is a limit on
+engine power a management measure?
 
 ## Card 6: what the rule can see
 

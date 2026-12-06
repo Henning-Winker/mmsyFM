@@ -101,12 +101,13 @@ from the shared-fleet logic of mseSEA.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/Henning-Winker/mmsyFM" class="external-link">mmsyFM</a></span><span class="op">)</span></span>
 <span><span class="va">sys</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/training_system.html">training_system</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">sys</span></span>
-<span><span class="co">#&gt; &lt;ms_system&gt; 6 stocks, 5 metiers, 3 segments</span></span>
+<span><span class="co">#&gt; &lt;ms_system&gt; 6 stocks, 6 metiers, 3 segments</span></span>
 <span><span class="co">#&gt;   stocks:   SHR, IMK, ANC, SQD, TBR, SHK </span></span>
-<span><span class="co">#&gt;   metiers:  SSF_coastal, TR_inner, TR_outer, PS_mackerel, PS_anchovy </span></span>
-<span><span class="co">#&gt;   segment trawl      loyalty 1.00, efficiency 1.00, daily cost x0.879, home: TR_inner, TR_outer</span></span>
-<span><span class="co">#&gt;   segment purse_seine loyalty 1.00, efficiency 1.00, daily cost x0.219, home: PS_mackerel, PS_anchovy</span></span>
-<span><span class="co">#&gt;   segment small_scale loyalty 1.00, efficiency 0.07, daily cost x0.066, home: SSF_coastal</span></span>
+<span><span class="co">#&gt;   metiers:  SSF_south, SSF_north, TR_inner, TR_outer, PS_mackerel, PS_anchovy </span></span>
+<span><span class="co">#&gt;   segment trawl      loyalty 1.00, efficiency 1.00, daily cost x0.055, home: TR_inner, TR_outer</span></span>
+<span><span class="co">#&gt;   segment purse_seine loyalty 1.00, efficiency 1.00, daily cost x0.401, home: PS_mackerel, PS_anchovy</span></span>
+<span><span class="co">#&gt;   segment small_scale loyalty 1.00, efficiency 0.07, daily cost x0.011, home: SSF_south, SSF_north</span></span>
+<span><span class="co">#&gt;   landing sites: 3 | range (km): trawl  60, purse_seine 150, small_scale  15 </span></span>
 <span><span class="co">#&gt;   F cap:     1.95 x Fmsy</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="the-teaching-system">The teaching system<a class="anchor" aria-label="anchor" href="#the-teaching-system"></a>
@@ -156,7 +157,9 @@ from the shared-fleet logic of mseSEA.</p>
 </tr>
 </tbody>
 </table>
-<p>Five metiers (a gear on a ground) in three fleet segments:</p>
+<p>Six metiers (a gear on a ground) in three fleet segments, fishing
+from three landing sites (Harbour, Beach, Jetty, as in the casimir catch
+survey trainer):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"training_species.csv"</span>, package <span class="op">=</span> <span class="st">"mmsyFM"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sp</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"code"</span>, <span class="st">"r"</span>, <span class="st">"price"</span><span class="op">)</span><span class="op">]</span></span>
@@ -177,28 +180,44 @@ fishing up to 200 days a year (3 days per trip), 80 purse seiners (180
 days) and 3000 small-scale boats (150 days). A small-scale boat-day has
 0.075 of the fishing power of an industrial vessel-day. Days, trips and
 active vessels are three views of the same effort.</p>
+<p>Every vessel has a <strong>home landing site</strong> and a
+<strong>range</strong>: small-scale boats 15 km (only the coast in front
+of their site), trawlers 60 km (the inner shelf easily, the outer shelf
+70 km offshore only partly), purse seiners 150 km. The reach of a ground
+is the share of a fishing day spent fishing there; the rest is
+travel.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ms_frame.html">ms_frame</a></span><span class="op">(</span><span class="va">sys</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      site    type     segment vessels vessels_active   days  trips</span></span>
+<span><span class="co">#&gt; 1 Harbour Harbour       trawl     240            240  48000  16000</span></span>
+<span><span class="co">#&gt; 3   Jetty   Jetty       trawl      60             60  12000   4000</span></span>
+<span><span class="co">#&gt; 4 Harbour Harbour purse_seine      80             80  14400  14400</span></span>
+<span><span class="co">#&gt; 8   Beach   Beach small_scale    1800           1800 270000 270000</span></span>
+<span><span class="co">#&gt; 9   Jetty   Jetty small_scale    1200           1200 180000 180000</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sys</span><span class="op">$</span><span class="va">reach</span><span class="op">[</span><span class="st">"trawl"</span>, <span class="st">"Harbour"</span>, <span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   SSF_south   SSF_north    TR_inner    TR_outer PS_mackerel  PS_anchovy </span></span>
+<span><span class="co">#&gt;        0.71        0.71        0.84        0.26        0.51        0.64</span></span></code></pre></div>
 <p>The status quo is the <strong>open-access equilibrium</strong>: every
 vessel that covers its costs goes fishing. Daily costs and catchability
-were calibrated so that each stock sits at its 2024 status from mmsyapp,
-with about 14 / 4 / 82% of the active days in trawl / purse seine /
-small-scale (all 80 purse seiners fish; about 260 of 300 trawlers and
-2000 of 3000 small-scale boats). Anchovy has no assessment and is left
-free (lightly fished).</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+were calibrated, with the sites and ranges in place, so that each stock
+sits at its 2024 status from mmsyapp. Today every registered vessel
+fishes (overcapacity). Anchovy has no assessment and is left free
+(lightly fished).</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ms_open_access.html">ms_status_quo</a></span><span class="op">(</span><span class="va">sys</span>, capacity <span class="op">=</span> <span class="va">sys</span><span class="op">$</span><span class="va">capacity</span>, gamma <span class="op">=</span> <span class="fl">1.5</span>, years <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/ms_fleet_units.html">ms_fleet_units</a></span><span class="op">(</span><span class="va">sys</span>, <span class="va">sq</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       segment   days  trips vessels_active vessels fleet_used</span></span>
-<span><span class="co">#&gt; 1       trawl  51340  17113          256.7     300      0.856</span></span>
-<span><span class="co">#&gt; 2 purse_seine  14400  14400           80.0      80      1.000</span></span>
-<span><span class="co">#&gt; 3 small_scale 300035 300035         2000.2    3000      0.667</span></span>
+<span><span class="co">#&gt; 1       trawl  60000  20000          300.0     300      1.000</span></span>
+<span><span class="co">#&gt; 2 purse_seine  14374  14374           79.9      80      0.998</span></span>
+<span><span class="co">#&gt; 3 small_scale 449999 449999         3000.0    3000      1.000</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sq</span><span class="op">$</span><span class="va">BBmsy</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;               Shrimps Indo-Pacific mackerel             Anchovies </span></span>
-<span><span class="co">#&gt;                  1.50                  0.14                  1.53 </span></span>
+<span><span class="co">#&gt;                  1.49                  0.17                  1.54 </span></span>
 <span><span class="co">#&gt;                Squids      Threadfin breams                Sharks </span></span>
-<span><span class="co">#&gt;                  0.49                  0.14                  0.45</span></span></code></pre></div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;                  0.49                  0.15                  0.46</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_kobe.html">plot_kobe</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Status quo"</span> <span class="op">=</span> <span class="va">sq</span><span class="op">)</span>, <span class="va">sys</span><span class="op">)</span></span></code></pre></div>
-<p><img src="training_files/figure-html/unnamed-chunk-4-1.png" width="624"></p>
+<p><img src="training_files/figure-html/unnamed-chunk-5-1.png" width="624"></p>
 </div>
 <div class="section level2">
 <h2 id="card-1-from-one-shared-fleet-to-many-fleets">Card 1: from one shared fleet to many fleets<a class="anchor" aria-label="anchor" href="#card-1-from-one-shared-fleet-to-many-fleets"></a>
@@ -208,12 +227,12 @@ fish?</p>
 <p><strong>Do.</strong> App tab <em>3. Yield curves</em>: compare
 “Shared q” (the mseSEA model: one effort pool, fixed catchability for
 all stocks) with “Profit-seeking fleets”. In R:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mult</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">^</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.5</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Shared q (mseSEA)"</span> <span class="op">=</span> <span class="fu"><a href="../reference/ms_shared_q_curve.html">ms_shared_q_curve</a></span><span class="op">(</span><span class="va">sys</span>, <span class="va">sq</span><span class="op">)</span>,</span>
 <span>               <span class="st">"Profit-seeking fleets"</span> <span class="op">=</span> <span class="fu"><a href="../reference/ms_yield_curve.html">ms_yield_curve</a></span><span class="op">(</span><span class="va">sys</span>, <span class="va">sq</span><span class="op">$</span><span class="va">E_seg</span>, <span class="va">mult</span>, years <span class="op">=</span> <span class="fl">150</span>, gamma <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plot_yield_curves.html">plot_yield_curves</a></span><span class="op">(</span><span class="va">curves</span>, ref <span class="op">=</span> <span class="va">sq</span>, sys <span class="op">=</span> <span class="va">sys</span><span class="op">)</span></span></code></pre></div>
-<p><img src="training_files/figure-html/unnamed-chunk-5-1.png" width="720"></p>
+<p><img src="training_files/figure-html/unnamed-chunk-6-1.png" width="720"></p>
 <p><strong>Look for.</strong> With a shared fleet, yield rises and falls
 as effort scales, the textbook dome. With profit-seeking fleets, effort
 moves away from depleted stocks to the profitable ones, and the curve
@@ -229,19 +248,19 @@ safe?</p>
 <p><strong>Do.</strong> Tab <em>1. Set-up</em>, catchability plot: who
 catches the sharks? Tab <em>4. Safeguarded MMSY</em>: maximise yield
 with caps by segment.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">opt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ms_optimise.html">ms_optimise</a></span><span class="op">(</span><span class="va">sys</span>, <span class="st">"yield"</span>, levers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sys</span><span class="op">$</span><span class="va">segments</span><span class="op">)</span>, upper <span class="op">=</span> <span class="va">sys</span><span class="op">$</span><span class="va">capacity</span>,</span>
 <span>                   gamma <span class="op">=</span> <span class="fl">1.5</span>, years <span class="op">=</span> <span class="fl">100</span>, capacity <span class="op">=</span> <span class="va">sys</span><span class="op">$</span><span class="va">capacity</span>, n <span class="op">=</span> <span class="fl">7</span>, zoom <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/ms_fleet_units.html">ms_fleet_units</a></span><span class="op">(</span><span class="va">sys</span>, <span class="va">opt</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       segment   days  trips vessels_active vessels fleet_used</span></span>
 <span><span class="co">#&gt; 1       trawl  37936  12645          189.7     300      0.632</span></span>
 <span><span class="co">#&gt; 2 purse_seine  14400  14400           80.0      80      1.000</span></span>
-<span><span class="co">#&gt; 3 small_scale 152093 152093         1014.0    3000      0.338</span></span>
+<span><span class="co">#&gt; 3 small_scale 261614 261614         1744.1    3000      0.581</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">opt</span><span class="op">$</span><span class="va">BBmsy</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;               Shrimps Indo-Pacific mackerel             Anchovies </span></span>
-<span><span class="co">#&gt;                  1.68                  0.70                  1.57 </span></span>
+<span><span class="co">#&gt;                  1.66                  0.65                  1.58 </span></span>
 <span><span class="co">#&gt;                Squids      Threadfin breams                Sharks </span></span>
-<span><span class="co">#&gt;                  0.92                  0.68                  0.81</span></span></code></pre></div>
+<span><span class="co">#&gt;                  0.88                  0.80                  0.95</span></span></code></pre></div>
 <p><strong>Look for.</strong> Which stock ends lowest, and is it held at
 Bpa (0.5 Bmsy)? If so, it is the <strong>choke stock</strong> that
 limits the solution. Compare the caps with the status quo: which fleets
@@ -273,54 +292,54 @@ the trigger?</p>
 closed?</p>
 <p><strong>Do.</strong> Tab <em>5</em>, metier closures: close
 <code>TR_inner</code> from February to May. In R:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ms_closure.html">ms_closure</a></span><span class="op">(</span><span class="va">sys</span>, <span class="st">"TR_inner"</span>, months <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">x0</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ms_simulate.html">ms_simulate</a></span><span class="op">(</span><span class="va">sys</span>, <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">sq</span><span class="op">$</span><span class="va">E_seg</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">150</span>, capacity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">sys</span><span class="op">$</span><span class="va">capacity</span>, <span class="fl">1</span><span class="op">)</span>, gamma <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span>
-<span><span class="va">x1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ms_simulate.html">ms_simulate</a></span><span class="op">(</span><span class="va">sys</span>, <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">sq</span><span class="op">$</span><span class="va">E_seg</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">150</span>, capacity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">sys</span><span class="op">$</span><span class="va">capacity</span>, <span class="fl">1</span><span class="op">)</span>, gamma <span class="op">=</span> <span class="fl">1.5</span>, open <span class="op">=</span> <span class="va">cl</span><span class="op">)</span></span>
-<span><span class="va">days</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">E_metier</span><span class="op">[</span>, <span class="fl">1</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">run</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">s</span>, <span class="va">open</span> <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="fu"><a href="../reference/ms_simulate.html">ms_simulate</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">capacity</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">300</span>, capacity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">capacity</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>                                         gamma <span class="op">=</span> <span class="fl">1.5</span>, avg_years <span class="op">=</span> <span class="fl">20</span>, open <span class="op">=</span> <span class="va">open</span><span class="op">)</span></span>
+<span><span class="va">x0</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="va">sys</span><span class="op">)</span>; <span class="va">x1</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="va">sys</span>, <span class="va">cl</span><span class="op">)</span></span>
+<span><span class="va">days</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">E_metier</span><span class="op">[</span>, <span class="fl">1</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/dimnames.html" class="external-link">dimnames</a></span><span class="op">(</span><span class="va">sys</span><span class="op">$</span><span class="va">reach</span><span class="op">)</span><span class="op">[[</span><span class="fl">3</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">status</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">B</span><span class="op">[</span>, <span class="fl">1</span>, <span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="va">sys</span><span class="op">$</span><span class="va">K</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="va">sp</span><span class="op">$</span><span class="va">code</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>open <span class="op">=</span> <span class="fu">days</span><span class="op">(</span><span class="va">x0</span><span class="op">)</span>, closed <span class="op">=</span> <span class="fu">days</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          [,1]  [,2]  [,3] [,4]  [,5]</span></span>
-<span><span class="co">#&gt; open   300035 51215   125  644 13756</span></span>
-<span><span class="co">#&gt; closed 300035 34119 17221  814 13586</span></span></code></pre></div>
+<span><span class="co">#&gt;        SSF_south SSF_north TR_inner TR_outer PS_mackerel PS_anchovy</span></span>
+<span><span class="co">#&gt; open      270000    180000    59079      921          66      14308</span></span>
+<span><span class="co">#&gt; closed    270000    180000    39224    20776          58      14332</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>open <span class="op">=</span> <span class="fu">status</span><span class="op">(</span><span class="va">x0</span><span class="op">)</span>, closed <span class="op">=</span> <span class="fu">status</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         SHR  IMK  ANC  SQD  TBR  SHK</span></span>
+<span><span class="co">#&gt; open   1.49 0.17 1.54 0.49 0.15 0.46</span></span>
+<span><span class="co">#&gt; closed 1.58 0.18 1.54 0.60 0.50 0.62</span></span></code></pre></div>
 <p><strong>Look for.</strong> Closed days do not disappear: trawlers
-move to the outer shelf, where the sharks are.</p>
-<p><strong>Discuss.</strong> When does a closure help the choke stock,
-and when does it only move the problem?</p>
+move to the outer shelf, where the sharks are. But the outer shelf is at
+the edge of their range, so most of those days are spent travelling, the
+fishing they do falls, and sharks and threadfin breams recover.</p>
+<p><strong>Discuss.</strong> Would the closure still help if trawlers
+could reach the outer shelf easily? When does a closure only move the
+problem?</p>
 </div>
 <div class="section level2">
 <h2 id="card-5-landing-sites-and-fishing-range">Card 5: landing sites and fishing range<a class="anchor" aria-label="anchor" href="#card-5-landing-sites-and-fishing-range"></a>
 </h2>
-<p><strong>Question.</strong> Can every vessel reach every ground?</p>
-<p><strong>Do.</strong> Tab <em>1</em>, tick “Landing sites and fishing
-range”. The status quo now shows a frame survey: vessels and trips by
-landing site. In R:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sys_s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/training_system.html">training_system</a></span><span class="op">(</span>sites <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">sq_s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ms_open_access.html">ms_status_quo</a></span><span class="op">(</span><span class="va">sys_s</span>, capacity <span class="op">=</span> <span class="va">sys_s</span><span class="op">$</span><span class="va">capacity</span>, gamma <span class="op">=</span> <span class="fl">1.5</span>, years <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/ms_frame.html">ms_frame</a></span><span class="op">(</span><span class="va">sys_s</span>, <span class="va">sq_s</span><span class="op">)</span>, <span class="fl">9</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      site    type     segment vessels vessels_active   days  trips</span></span>
-<span><span class="co">#&gt; 1 Harbour Harbour       trawl     240          181.4  36287  12096</span></span>
-<span><span class="co">#&gt; 3   Jetty   Jetty       trawl      60           45.4   9072   3024</span></span>
-<span><span class="co">#&gt; 4 Harbour Harbour purse_seine      60           60.0  10800  10800</span></span>
-<span><span class="co">#&gt; 6   Jetty   Jetty purse_seine      20           20.0   3600   3600</span></span>
-<span><span class="co">#&gt; 7 Harbour Harbour small_scale     600          434.0  65100  65100</span></span>
-<span><span class="co">#&gt; 8   Beach   Beach small_scale    1800         1302.0 195300 195300</span></span>
-<span><span class="co">#&gt; 9   Jetty   Jetty small_scale     600          434.0  65100  65100</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>no_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sq</span><span class="op">$</span><span class="va">BBmsy</span>, <span class="fl">2</span><span class="op">)</span>, with_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sq_s</span><span class="op">$</span><span class="va">BBmsy</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;            Shrimps Indo-Pacific mackerel Anchovies Squids Threadfin breams</span></span>
-<span><span class="co">#&gt; no_range      1.50                  0.14      1.53   0.49             0.14</span></span>
-<span><span class="co">#&gt; with_range    1.59                  0.23      1.56   0.66             0.60</span></span>
-<span><span class="co">#&gt;            Sharks</span></span>
-<span><span class="co">#&gt; no_range     0.45</span></span>
-<span><span class="co">#&gt; with_range   0.83</span></span></code></pre></div>
-<p><strong>Look for.</strong> Small-scale boats reach only the coastal
-ground (15 km); trawlers (50 km) spend much of a day travelling to the
-outer shelf, so they fish the inner shelf more and the outer shelf less.
-The same fleet with a limited range concentrates its fishing near the
-ports. These are the quantities a <strong>frame survey</strong> counts
-(see the casimir catch survey trainer).</p>
-<p><strong>Discuss.</strong> How would you find the range of each fleet?
-What would a closure near a beach site do to its small-scale boats?</p>
+<p><strong>Question.</strong> Who can reach which grounds, and what if
+that changes?</p>
+<p><strong>Do.</strong> Tab <em>1</em>: read the <em>Landing sites</em>
+table, then raise the trawl range from 60 to 120 km. In R:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">far</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/training_system.html">training_system</a></span><span class="op">(</span>range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>trawl <span class="op">=</span> <span class="fl">120</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu">run</span><span class="op">(</span><span class="va">far</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>range_60 <span class="op">=</span> <span class="fu">days</span><span class="op">(</span><span class="va">x0</span><span class="op">)</span>, range_120 <span class="op">=</span> <span class="fu">days</span><span class="op">(</span><span class="va">x2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           SSF_south SSF_north TR_inner TR_outer PS_mackerel PS_anchovy</span></span>
+<span><span class="co">#&gt; range_60     270000    180000    59079      921          66      14308</span></span>
+<span><span class="co">#&gt; range_120    269999    180000    55746     4254          70      14290</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>range_60 <span class="op">=</span> <span class="fu">status</span><span class="op">(</span><span class="va">x0</span><span class="op">)</span>, range_120 <span class="op">=</span> <span class="fu">status</span><span class="op">(</span><span class="va">x2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;            SHR  IMK  ANC  SQD  TBR  SHK</span></span>
+<span><span class="co">#&gt; range_60  1.49 0.17 1.54 0.49 0.15 0.46</span></span>
+<span><span class="co">#&gt; range_120 1.47 0.17 1.54 0.43 0.06 0.25</span></span></code></pre></div>
+<p><strong>Look for.</strong> With a longer range, trawlers fish the
+outer shelf several times more, and the sharks and threadfin breams
+decline. Range, not only the number of vessels, decides where the
+fishing goes. These are the quantities a <strong>frame survey</strong>
+counts by site (see the casimir catch survey trainer).</p>
+<p><strong>Discuss.</strong> How would you find out each fleet’s range?
+Is a limit on engine power a management measure?</p>
 </div>
 <div class="section level2">
 <h2 id="card-6-what-the-rule-can-see">Card 6: what the rule can see<a class="anchor" aria-label="anchor" href="#card-6-what-the-rule-can-see"></a>

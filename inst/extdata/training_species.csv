@@ -1,7 +1,7 @@
 "species","code","group","r","K","price","season_amp","season_peak","F_cap","dep_init","dep_now","plan","unit"
-"Shrimps","SHR","benthic",1.438773441,548802.3515,10,0,1,1.95,0.749442096680648,NA,NA,NA
-"Indo-Pacific mackerel","IMK","pelagic",0.325306559,237056.6213,2.5,0,1,1.95,0.0709755520489616,NA,NA,NA
-"Anchovies","ANC","anchovy",1.2,575000,1,0,1,1.95,0.763828472660981,NA,NA,NA
-"Squids","SQD","cephalopod",0.657587689,262876.7003,6,0,1,1.95,0.246605963345221,NA,NA,NA
-"Threadfin breams","TBR","demersal",0.184199427,657875.9485,2,0,1,1.95,0.0691997743439562,NA,NA,NA
-"Sharks","SHK","demersal",0.057324735,132829.2043,2,0,1,1.95,0.225822799262474,NA,NA,NA
+"Shrimps","SHR","benthic",1.438773441,548802.3515,10,0,1,1.95,0.747297613165863,NA,NA,NA
+"Indo-Pacific mackerel","IMK","pelagic",0.325306559,237056.6213,2.5,0,1,1.95,0.0873619081191642,NA,NA,NA
+"Anchovies","ANC","anchovy",1.2,575000,1,0,1,1.95,0.771748363205252,NA,NA,NA
+"Squids","SQD","cephalopod",0.657587689,262876.7003,6,0,1,1.95,0.245086453180292,NA,NA,NA
+"Threadfin breams","TBR","demersal",0.184199427,657875.9485,2,0,1,1.95,0.0738590293768221,NA,NA,NA
+"Sharks","SHK","demersal",0.057324735,132829.2043,2,0,1,1.95,0.230551072372571,NA,NA,NA
