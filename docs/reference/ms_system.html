@@ -69,6 +69,9 @@ all other functions use.</p>
 <span>  <span class="va">metiers</span>,</span>
 <span>  <span class="va">catchability</span>,</span>
 <span>  <span class="va">segments</span>,</span>
+<span>  sites <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  site_mix <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  range_shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"decay"</span>, <span class="st">"hard"</span><span class="op">)</span>,</span>
 <span>  cost_share <span class="op">=</span> <span class="fl">0.4</span>,</span>
 <span>  effort_season_amp <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  F_cap <span class="op">=</span> <span class="cn">Inf</span></span>
@@ -94,8 +97,11 @@ functional units, can be assessed as one stock).</p></dd>
 
 <dt>metiers</dt>
 <dd><p>data frame, one row per métier, with column <code>metier</code>;
-optional <code>tactic</code>, <code>ground</code> and <code>cost</code> (cost per day of a vessel with
-efficiency 1). Without <code>cost</code>, costs are <code>cost_share</code> times each
+optional <code>tactic</code>, <code>ground</code>, <code>cost</code> (cost per day of a vessel with
+efficiency 1) and <code>x</code>, <code>y</code> (position of the métier's ground, in km, needed
+with <code>sites</code>; a ground with <code>y</code> = <code>NA</code> is a band along the coast at
+distance <code>x</code> offshore, e.g. a coastal or shelf zone, and its distance from
+a site is measured in <code>x</code> only). Without <code>cost</code>, costs are <code>cost_share</code> times each
 métier's unfished revenue rate.</p></dd>
 
 
@@ -114,8 +120,31 @@ column and one column per stock.</p></dd>
 default <code>efficiency</code>), <code>vessel_cv</code> (spread of vessel efficiency within
 the segment, default 0.25), <code>share_target</code> (target share of days,
 used by <code><a href="ms_tune.html">ms_tune()</a></code>) and <code>capacity</code> (registered days, the default fleet
-capacity of the segment, e.g. for the app) and <code>plan</code> (1 = the segment
-is regulated by the management plan's effort regime).</p></dd>
+capacity of the segment, e.g. for the app), <code>plan</code> (1 = the segment
+is regulated by the management plan's effort regime) and the fleet
+units and reach (see Details): <code>vessels</code>, <code>days_per_vessel</code>,
+<code>days_per_trip</code>, <code>range</code> (km) and <code>travel_cost</code> (cost per km of distance
+per day, in the units of <code>cost</code>).</p></dd>
+
+
+<dt>sites</dt>
+<dd><p>optional data frame of landing sites (see Details), with
+columns <code>site</code>, <code>x</code>, <code>y</code> (km) and optional <code>type</code> and one column per
+segment (the segment's vessels at the site, e.g. from a frame survey,
+or weights). <code>NULL</code>: one site from which every ground can be reached.</p></dd>
+
+
+<dt>site_mix</dt>
+<dd><p>optional matrix of weights of each segment by site type
+(site types x segments, with dimnames), used for segments without a
+column in <code>sites</code>: the segment's vessels are spread over the sites in
+proportion to the weight of each site's type (as <code>site_mix</code> in
+<code>cpueTargeting::landing_settings()</code>).</p></dd>
+
+
+<dt>range_shape</dt>
+<dd><p>reach kernel of a vessel at distance d from its landing
+site: <code>"decay"</code>, exp(-(d / range)^2), or <code>"hard"</code>, d &lt;= range.</p></dd>
 
 
 <dt>cost_share</dt>
@@ -137,6 +166,26 @@ effort peaks in July).</p></dd>
     
 
 <p>An object of class <code>ms_system</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><strong>Fleet units.</strong> Effort is counted in days. With <code>vessels</code> and
+<code>days_per_vessel</code> (the most days a vessel fishes in a year), the capacity
+of a segment is vessels x days per vessel (unless <code>capacity</code> is given),
+and days can be shown as active vessels and trips (<code>days_per_trip</code>,
+default 1) with <code><a href="ms_fleet_units.html">ms_fleet_units()</a></code> and <code><a href="ms_frame.html">ms_frame()</a></code>.</p>
+<p><strong>Landing sites and range</strong> follow the landing layer of the cpueTargeting
+logbook simulator (used by the casimir catch-survey trainer). Each
+segment's vessels are spread over the landing sites (<code>sites</code>, <code>site_mix</code>).
+A vessel chooses among the métiers open to its segment (home métiers and
+<code>loyalty</code> as before) by expected profit, with the reach of each ground
+from the vessel's site, exp(-(d / range)^2) (or d &lt;= range): the share of a
+day spent fishing there (the rest is travel). Reach scales the catch per
+day and the fishing mortality of a day, and a trip costs <code>travel_cost</code> x d
+more per day. Grounds out of reach of a site are
+not fished from it, so closures displace effort only to grounds the
+displaced vessels can reach. Without <code>sites</code>, or with infinite ranges and
+no travel cost, results are those of the model without sites.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

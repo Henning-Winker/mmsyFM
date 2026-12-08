@@ -13,6 +13,9 @@ articles:
   contents:
   - mmsyFM
   - scenario-setup
+- title: Training
+  contents:
+  - training
 - title: Background
   contents:
   - how-it-works
@@ -29,7 +32,11 @@ reference:
   - atlantic_system
   - got_system_draft
   - adriatic_system_draft
+  - training_system
   - got_species
+  - ms_fleet_units
+  - ms_frame
+  - ms_set_range
 - title: Calibration
   contents:
   - ms_tune
@@ -42,6 +49,8 @@ reference:
   - ms_simulate
   - ms_summary
   - ms_closure
+  - ms_history
+  - ms_observe
   - ms_yield_curve
   - ms_shared_q_curve
   - ms_optimise

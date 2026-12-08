@@ -14,5 +14,6 @@ write_ms_system(sys, dir, prefix)
 \item{prefix}{file prefix.}
 }
 \description{
-The inverse of \code{\link[=read_ms_system]{read_ms_system()}}: writes the four input tables.
+The inverse of \code{\link[=read_ms_system]{read_ms_system()}}: writes the four input tables, and the
+sites table when the system has landing sites.
 }

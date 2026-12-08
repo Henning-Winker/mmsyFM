@@ -881,7 +881,16 @@ efficiency (generalists below specialists), capacity (registered days)
 and the target share of days.</li>
 <li>
 <strong>Behaviour.</strong> Choose <code>gamma</code> (profit
-preference; 1.5 is a moderate default) and check where the days go.</li>
+preference; 1.5 is a moderate default) and check where the days go. 5b.
+<strong>Fleet units and landing sites</strong> (optional). Give each
+segment its <code>vessels</code>, <code>days_per_vessel</code> and
+<code>days_per_trip</code>, so that capacity and results read in vessels
+and trips (<code><a href="../reference/ms_fleet_units.html">ms_fleet_units()</a></code>). With landing sites
+(<code>sites</code>, <code>site_mix</code>), ground positions
+(<code>x</code>, <code>y</code>) and a <code>range</code> by segment,
+vessels fish only the grounds they can reach; <code><a href="../reference/ms_frame.html">ms_frame()</a></code>
+gives the status quo as a frame survey. See
+<code><a href="../articles/training.html">vignette("training")</a></code>, card 5.</li>
 <li>
 <strong>Calibrate.</strong> <code><a href="../reference/ms_tune.html">ms_tune()</a></code> for the day
 shares (with a status target), then <code><a href="../reference/ms_condition.html">ms_condition()</a></code> if the

@@ -26,6 +26,8 @@ proc_args <- function(input, sys) list(
   proc_center = input$proc_center, rho = input$proc_rho)
 
 tips <- list(
+  frame = "Registered vessels by landing site and segment, and the status quo's fishing as active vessels (days / days per vessel) and trips: the quantities a frame survey counts (as in the casimir catch-survey trainer).",
+  range = "How far each fleet's vessels can fish from their landing site (km). The reach of a ground falls with distance, exp(-(d / range)^2): it is the share of a fishing day spent fishing there, the rest being travel. Grounds out of range are not fished. 1000 = no limit. Changing the range does not redo the calibration: it asks what happens if, for example, trawlers could fish further offshore.",
   preset = "A ready-made system, or upload your own four tables: species, metiers, catchability and segments.",
   season_amp = "How much fishing days vary over the year: 0 = the same every month, 0.3 = plus or minus 30%, peaking in July.",
   capacity = "Registered fleet capacity by segment: the most days the segment could fish in a year. The days actually fished are those of the vessels that break even, so they can be fewer.",
@@ -80,8 +82,8 @@ tips <- list(
 info <- function(id, label) tagList(label, tags$span(class = "info", `data-toggle` = "tooltip",
   `data-placement` = "right", `data-html` = "true", title = tips[[id]], HTML("&#9432;")))
 
-guide_html <- function(file = "how-it-works.md") {
-  f <- system.file("guide", file, package = "mmsyFM")
+guide_html <- function(file = "how-it-works.md", dir = "guide") {
+  f <- if (dir == "") system.file(file, package = "mmsyFM") else system.file(dir, file, package = "mmsyFM")
   if (!nzchar(f) || !requireNamespace("commonmark", quietly = TRUE))
     return(p("The guide needs the commonmark package; see also vignette('how-it-works', 'mmsyFM')."))
   md <- paste(readLines(f, encoding = "UTF-8"), collapse = "\n")
@@ -114,7 +116,12 @@ ui <- navbarPage(
     sidebarLayout(
       sidebarPanel(width = 3,
         selectInput("preset", info("preset", "System"), c("Atlantic example" = "atlantic",
-          "Gulf of Thailand (draft)" = "got", "Adriatic demersal (draft)" = "adriatic", "Upload tables" = "upload")),
+          "Gulf of Thailand (draft)" = "got", "Gulf of Thailand training" = "training",
+          "Adriatic demersal (draft)" = "adriatic", "Upload tables" = "upload")),
+        conditionalPanel("input.preset == 'training'", p(class = "note draft",
+          "For training, not for advice: 6 stocks (shrimps, Indo-Pacific mackerel, anchovies, squids, threadfin breams, sharks),",
+          "trawl / purse seine / small-scale counted in vessels, fishing from three landing sites within their range.",
+          "Stock data from mmsyapp; prices and costs are indicative. Exercises: tab Training cards.")),
         conditionalPanel("input.preset == 'got'", p(class = "note draft",
           "Draft: 20 stock groups (from mmsyapp), trawl / purse seine / small-scale with coastal zoning.",
           "Prices, gear overlaps and costs are indicative; the stocks are conditioned on the 2024 depletions where available.")),
@@ -127,6 +134,7 @@ ui <- navbarPage(
           fileInput("f_q", "catchability.csv"), fileInput("f_segments", "segments.csv"),
           numericInput("season_amp", info("season_amp", "Effort seasonality"), 0, 0, 1, 0.1)),
         uiOutput("cap_inputs"),
+        uiOutput("range_ui"),
         sliderInput("gamma", info("gamma", "How strongly fishers chase profit"), 0, 3, 1.5, 0.25),
         uiOutput("gamma_help"),
         hr(),
@@ -139,6 +147,7 @@ ui <- navbarPage(
         h4("Status quo"), tableOutput("sq_summary"),
         fluidRow(column(6, h4("Stocks"), tableOutput("sq_stocks")),
                  column(6, h4("Segments"), tableOutput("segments"))),
+        uiOutput("frame_ui"),
         h4("Catchability by metier (relative to each stock's maximum)"),
         plotOutput("q_plot", height = "320px")))),
 
@@ -273,6 +282,10 @@ ui <- navbarPage(
         actionButton("run_tu", "Tune", class = "btn-primary")),
       mainPanel(width = 9, h4("Tuned rule"), tableOutput("tu_best"), h4("Grid"), tableOutput("tu_table")))),
 
+  # ---- Training cards -------------------------------------------------------
+  tabPanel("Training cards",
+    fluidRow(column(8, offset = 1, class = "guide", guide_html("training-cards.md")))),
+
   # ---- Management options ---------------------------------------------------
   tabPanel("Management options",
     fluidRow(column(8, offset = 1, class = "guide", guide_html("management-options.md")))),
@@ -284,7 +297,13 @@ ui <- navbarPage(
     withMathJax(),
     tags$script(HTML("$(document).on('shown.bs.tab', 'a[data-value=\\'Guide\\']', function() {
       if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub]); });")),
-    fluidRow(column(8, offset = 1, class = "guide", guide_html())))
+    fluidRow(column(8, offset = 1, class = "guide", guide_html()))),
+
+  # ---- Logbook: what changed ------------------------------------------------
+  tabPanel("Logbook",
+    fluidRow(column(8, offset = 1, class = "guide",
+      p(class = "note", "Prototype: the app is still being developed. What changed, newest first:"),
+      guide_html("NEWS.md", dir = ""))))
 )
 
 server <- function(input, output, session) {
@@ -307,6 +326,7 @@ server <- function(input, output, session) {
   observeEvent(list(input$preset, input$f_species, input$f_metiers, input$f_q, input$f_segments,
                     input$season_amp), {
     sys <- if (input$preset == "atlantic") atlantic_system() else if (input$preset == "got") got_system_draft() else
+      if (input$preset == "training") training_system() else
       if (input$preset == "adriatic") adriatic_system_draft() else {
       req(input$f_species, input$f_metiers, input$f_q, input$f_segments)
       rd <- function(f) utils::read.csv(f$datapath, check.names = FALSE, stringsAsFactors = FALSE)
@@ -315,7 +335,7 @@ server <- function(input, output, session) {
                error = function(e) { showNotification(conditionMessage(e), type = "error"); NULL })
     }
     req(sys)
-    rv$sys <- sys
+    rv$base <- sys; rv$sys <- sys
     # weakest-stock tuning target: 0.2 Bmsy for the Atlantic example; the
     # Gulf (and uploads) to the 0.05 Bmsy floor of the F cap
     updateNumericInput(session, "tune_min", value = if (input$preset == "atlantic") 0.2 else 0.05)
@@ -330,6 +350,17 @@ server <- function(input, output, session) {
     tagList(tags$label(info("capacity", "Capacity (registered days)")),
       lapply(names(sys$segments), function(g)
         numericInput(paste0("cap_", g), g, d[[g]], 1, step = 50)))
+  })
+  # fishing range by segment (systems with landing sites)
+  output$range_ui <- renderUI({ b <- rv$base; req(b, b$sites)
+    tagList(tags$label(info("range", "Fishing range (km from the landing site)")),
+      lapply(names(b$segments), function(g)
+        numericInput(paste0("range_", g), g, if (is.finite(b$range[[g]])) b$range[[g]] else 1000, 1, step = 5))) })
+  observe({ b <- rv$base; req(b, b$sites)
+    r <- vapply(names(b$segments), function(g) { x <- input[[paste0("range_", g)]]
+      if (is.null(x) || is.na(x) || x <= 0) NA_real_ else if (x >= 1000) Inf else x }, 0)
+    if (anyNA(r) || identical(unname(r), unname(b$range))) { if (!identical(rv$sys$range, b$range)) rv$sys <- b; return() }
+    rv$sys <- tryCatch(ms_set_range(b, r), error = function(e) { showNotification(conditionMessage(e), type = "error"); b })
   })
   cap <- reactive({
     sys <- rv$sys; req(sys); d <- cap_default(sys)
@@ -349,7 +380,7 @@ server <- function(input, output, session) {
       tu <- ms_tune(sys, shares = sh / sum(sh), status = c(min = input$tune_min), cap = cap(),
                     gamma = input$gamma, verbose = FALSE)
     })
-    rv$sys <- tu
+    rv$base <- tu; rv$sys <- tu
     showNotification(sprintf("Tuned (max error %.3f)", attr(tu, "max_error")))
   })
   output$share_inputs <- renderUI({
@@ -361,9 +392,23 @@ server <- function(input, output, session) {
   output$sq_stocks <- renderTable(state_table(rv$sq, rv$sys), striped = TRUE)
   output$segments <- renderTable({
     sys <- rv$sys; req(sys)
-    data.frame(Segment = names(sys$segments), Loyalty = sys$loyalty, Efficiency = apply(sys$eff, 1, max),
+    tab <- data.frame(Segment = names(sys$segments), Loyalty = sys$loyalty, Efficiency = apply(sys$eff, 1, max),
                `Daily cost x` = round(sys$cost_seg, 3), `Status quo days` = fmt(rv$sq$E_seg),
                check.names = FALSE)
+    if (!all(is.na(sys$fleet$vessels %||% NA))) {
+      fu <- ms_fleet_units(sys, rv$sq)
+      tab$Vessels <- fmt(fu$vessels); tab$`Active vessels` <- fmt(fu$vessels_active); tab$Trips <- fmt(fu$trips)
+    }
+    if (!is.null(sys$sites)) tab$`Range (km)` <- format(sys$range)
+    tab
+  }, striped = TRUE)
+  # landing sites: the status quo as a frame survey (active vessels and trips by site)
+  output$frame_ui <- renderUI({ req(!is.null(rv$sys$sites))
+    tagList(h4(info("frame", "Landing sites: status quo as a frame survey")), tableOutput("frame_tab")) })
+  output$frame_tab <- renderTable({ sys <- rv$sys; req(sys$sites)
+    f <- ms_frame(sys, rv$sq)
+    data.frame(Site = f$site, Type = f$type, Segment = f$segment, Vessels = fmt(f$vessels),
+               `Active vessels` = fmt(f$vessels_active, 1), Trips = fmt(f$trips), check.names = FALSE)
   }, striped = TRUE)
   output$q_plot <- renderPlot(plot_catchability(req(rv$sys)), res = 110)
 
@@ -434,6 +479,10 @@ server <- function(input, output, session) {
   output$opt_summary <- renderTable({
     o <- opt(); validate(need(isTRUE(o$feasible), paste0("No safeguarded optimum: ", o$reason %||% "no feasible caps", ".")))
     tab <- rbind(summary_table(rv$sq, "Status quo"), summary_table(o, "Safeguarded optimum"))
+    if (!all(is.na(rv$sys$fleet$vessels %||% NA))) {          # days as active vessels by segment
+      va <- rbind(ms_fleet_units(rv$sys, rv$sq)$vessels_active, ms_fleet_units(rv$sys, o)$vessels_active)
+      for (g in seq_len(rv$sys$G)) tab[[paste("Vessels:", names(rv$sys$segments)[g])]] <- fmt(va[, g])
+    }
     for (k in match(o$objective_stocks, rv$sys$code))
       tab[[paste("Catch of", rv$sys$species[k])]] <- fmt(c(attr(rv$sq$summary, "catch")[1, k], o$catch[[k]]))
     tab

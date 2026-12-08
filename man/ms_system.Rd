@@ -9,6 +9,9 @@ ms_system(
   metiers,
   catchability,
   segments,
+  sites = NULL,
+  site_mix = NULL,
+  range_shape = c("decay", "hard"),
   cost_share = 0.4,
   effort_season_amp = 0,
   F_cap = Inf
@@ -29,8 +32,11 @@ management unit: stocks sharing a unit, e.g. the Norway lobster
 functional units, can be assessed as one stock).}
 
 \item{metiers}{data frame, one row per métier, with column \code{metier};
-optional \code{tactic}, \code{ground} and \code{cost} (cost per day of a vessel with
-efficiency 1). Without \code{cost}, costs are \code{cost_share} times each
+optional \code{tactic}, \code{ground}, \code{cost} (cost per day of a vessel with
+efficiency 1) and \code{x}, \code{y} (position of the métier's ground, in km, needed
+with \code{sites}; a ground with \code{y} = \code{NA} is a band along the coast at
+distance \code{x} offshore, e.g. a coastal or shelf zone, and its distance from
+a site is measured in \code{x} only). Without \code{cost}, costs are \code{cost_share} times each
 métier's unfished revenue rate.}
 
 \item{catchability}{catchability of each stock in each métier: a matrix
@@ -45,8 +51,25 @@ column and one column per stock.}
 default \code{efficiency}), \code{vessel_cv} (spread of vessel efficiency within
 the segment, default 0.25), \code{share_target} (target share of days,
 used by \code{\link[=ms_tune]{ms_tune()}}) and \code{capacity} (registered days, the default fleet
-capacity of the segment, e.g. for the app) and \code{plan} (1 = the segment
-is regulated by the management plan's effort regime).}
+capacity of the segment, e.g. for the app), \code{plan} (1 = the segment
+is regulated by the management plan's effort regime) and the fleet
+units and reach (see Details): \code{vessels}, \code{days_per_vessel},
+\code{days_per_trip}, \code{range} (km) and \code{travel_cost} (cost per km of distance
+per day, in the units of \code{cost}).}
+
+\item{sites}{optional data frame of landing sites (see Details), with
+columns \code{site}, \code{x}, \code{y} (km) and optional \code{type} and one column per
+segment (the segment's vessels at the site, e.g. from a frame survey,
+or weights). \code{NULL}: one site from which every ground can be reached.}
+
+\item{site_mix}{optional matrix of weights of each segment by site type
+(site types x segments, with dimnames), used for segments without a
+column in \code{sites}: the segment's vessels are spread over the sites in
+proportion to the weight of each site's type (as \code{site_mix} in
+\code{cpueTargeting::landing_settings()}).}
+
+\item{range_shape}{reach kernel of a vessel at distance d from its landing
+site: \code{"decay"}, exp(-(d / range)^2), or \code{"hard"}, d <= range.}
 
 \item{cost_share}{used when \code{metiers} has no \code{cost} column.}
 
@@ -62,6 +85,26 @@ An object of class \code{ms_system}.
 \description{
 Defines the stocks, métiers, catchability, fleet segments and costs that
 all other functions use.
+}
+\details{
+\strong{Fleet units.} Effort is counted in days. With \code{vessels} and
+\code{days_per_vessel} (the most days a vessel fishes in a year), the capacity
+of a segment is vessels x days per vessel (unless \code{capacity} is given),
+and days can be shown as active vessels and trips (\code{days_per_trip},
+default 1) with \code{\link[=ms_fleet_units]{ms_fleet_units()}} and \code{\link[=ms_frame]{ms_frame()}}.
+
+\strong{Landing sites and range} follow the landing layer of the cpueTargeting
+logbook simulator (used by the casimir catch-survey trainer). Each
+segment's vessels are spread over the landing sites (\code{sites}, \code{site_mix}).
+A vessel chooses among the métiers open to its segment (home métiers and
+\code{loyalty} as before) by expected profit, with the reach of each ground
+from the vessel's site, exp(-(d / range)^2) (or d <= range): the share of a
+day spent fishing there (the rest is travel). Reach scales the catch per
+day and the fishing mortality of a day, and a trip costs \code{travel_cost} x d
+more per day. Grounds out of reach of a site are
+not fished from it, so closures displace effort only to grounds the
+displaced vessels can reach. Without \code{sites}, or with infinite ranges and
+no travel cost, results are those of the model without sites.
 }
 \examples{
 sys <- atlantic_system()

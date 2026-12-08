@@ -174,6 +174,7 @@ ms_simulate <- function(sys, caps, years = 100, gamma = 1.5,
     E_seg <- pmin(E_seg, E_cap_y); if (phi == 0) E_seg <- E_cap_y
     Bm <- B
     C_y <- matrix(0, n, S); F_y <- C_y; Em_y <- matrix(0, n, M); rev_m <- matrix(0, n, M); Eg_y <- array(0, c(n, G, M)); Eeff_y <- Em_y
+    trav_y <- matrix(0, n, G)
     opm_y <- opm
     for (mo in 1:12) {
       opm <- opm_y * matrix(op_mo[mo, ], n, M, byrow = TRUE)     # this month's open share
@@ -202,12 +203,13 @@ ms_simulate <- function(sys, caps, years = 100, gamma = 1.5,
       }
       Bm <- Bm - Cm
       C_y <- C_y + Cm; F_y <- F_y + Fm; Em_y <- Em_y + E_m; Eg_y <- Eg_y + attr(E_m, "by_seg"); Eeff_y <- Eeff_y + E_eff
+      if (!is.null(attr(E_m, "travel"))) trav_y <- trav_y + attr(E_m, "travel")
     }
     opm <- opm_y * matrix(colMeans(op_mo), n, M, byrow = TRUE)  # annual open share (exit decisions)
     cpue_last <- ifelse(Eeff_y > 0, rev_m / pmax(Eeff_y, 1e-12), cpue_last)   # per effective effort
     revenue <- as.vector(C_y %*% price)
     costs <- rowSums(matrix(sapply(seq_len(G), function(g)
-      rowSums(matrix(Eg_y[, g, ], n, M) * cost_m) * cseg[, g]), n, G))
+      rowSums(matrix(Eg_y[, g, ], n, M) * cost_m) * cseg[, g]), n, G)) + rowSums(trav_y)
     # growth on start-of-year biomass with process error
     if (sig > 0) {
       z <- matrix(rnorm(nd * S), nd, S)
@@ -233,11 +235,11 @@ ms_simulate <- function(sys, caps, years = 100, gamma = 1.5,
     if (phi > 0) {
       for (g in seq_len(G)) {
         Egm <- matrix(Eg_y[, g, ], n, M); tot <- rowSums(Egm)
-        acc <- if (sys$loyalty[g] < 1) rep(TRUE, M) else sys$home[g, ] > 0
+        acc <- seg_access(sys, g, home_only = sys$loyalty[g] >= 1)
         # revenue and cost per day of a vessel of mean efficiency: allocation-weighted
         # when the segment fishes, otherwise its best open metier
-        val <- cpue_last * matrix(sys$eff[g, ], n, M, byrow = TRUE) * (opm > 0)   # realised: already net of closure
-        cst <- cost_m * cseg[, g]
+        val <- cpue_last * matrix(sys$eff[g, ] * seg_reach(sys, g), n, M, byrow = TRUE) * (opm > 0)   # realised: already net of closure
+        cst <- cost_m * cseg[, g] + matrix(seg_travel(sys, g), n, M, byrow = TRUE)
         net <- val - cst; net[, !acc] <- -Inf
         best <- max.col(net, ties.method = "first")
         rev_day <- ifelse(tot > 0, rowSums(Egm * val) / pmax(tot, 1e-12), val[cbind(seq_len(n), best)])
@@ -343,4 +345,32 @@ ms_closure <- function(sys, metiers, months = 1:12, share = 1) {
   op <- matrix(1, 12, length(met), dimnames = list(month.abb, met))
   op[months, metiers] <- 1 - share
   op
+}
+
+# Metiers a segment can fish: its home metiers (or all, with loyalty < 1 / > 0 as asked),
+# reachable from at least one of its landing sites
+seg_access <- function(sys, g, home_only = TRUE) {
+  M <- sys$M
+  acc <- if (home_only) sys$home[g, ] > 0 else rep(TRUE, M)
+  if (!is.null(sys$reach)) {
+    L <- dim(sys$reach)[2]
+    acc <- acc & colSums(sys$site_share[g, ] * matrix(sys$reach[g, , ], L, M)) > 1e-3
+  }
+  acc
+}
+
+# Mean travel cost per day of a segment on each metier (reach-weighted over its sites)
+seg_travel <- function(sys, g) {
+  tc <- (sys$travel_cost %||% rep(0, sys$G))[g]
+  if (tc == 0 || is.null(sys$dist)) return(rep(0, sys$M))
+  L <- nrow(sys$dist)
+  w <- sys$site_share[g, ] * matrix(sys$reach[g, , ], L, sys$M)
+  tc * colSums(w * sys$dist) / pmax(colSums(w), 1e-12)
+}
+
+# Mean reach of a segment on each metier (share of a day spent fishing), over its sites
+seg_reach <- function(sys, g) {
+  if (is.null(sys$reach)) return(rep(1, sys$M))
+  L <- dim(sys$reach)[2]
+  colSums(sys$site_share[g, ] * matrix(sys$reach[g, , ], L, sys$M))
 }

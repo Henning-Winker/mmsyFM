@@ -1,0 +1,216 @@
+---
+title: "Training: the Gulf of Thailand teaching system"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Training: the Gulf of Thailand teaching system}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5, fig.height = 4.5, dpi = 96)
+```
+
+> **For training, not for advice.** The teaching system is built to make
+> the principles of mixed-fishery management visible with few moving
+> parts. Its stock data come from mmsyapp; prices, costs, fleet numbers and
+> gear overlaps are indicative. It is not a stock assessment and must not
+> be used to set effort or catch limits.
+
+This vignette is for **trainers and trainees**. It introduces the teaching
+system (`training_system()`, preset "Gulf of Thailand training" in the
+app) and six teaching cards. Each card asks one question, says what to do
+(in the app, or in R), what to look for and what to discuss. The cards
+build on each other, starting from the shared-fleet logic of mseSEA.
+
+```{r}
+library(mmsyFM)
+sys <- training_system()
+sys
+```
+
+## The teaching system
+
+Six stocks, each there to teach one principle:
+
+| Stock | Biology | Teaches |
+|---|---|---|
+| Shrimps | fast, valuable; trawl and small-scale | the profit driver |
+| Indo-Pacific mackerel | purse seine | a single-fleet target; seasonal closure |
+| Anchovies | light-luring purse seine | optimising for one stock |
+| Squids | fast; all three fleets | a shared resource |
+| Threadfin breams | demersal; trawl | ordinary trawl by-catch |
+| Sharks | slow; by-catch of trawl and small-scale | the choke stock |
+
+Six metiers (a gear on a ground) in three fleet segments, fishing from
+three landing sites (Harbour, Beach, Jetty, as in the casimir catch survey
+trainer):
+
+```{r}
+sp <- read.csv(system.file("extdata", "training_species.csv", package = "mmsyFM"))
+sp[, c("species", "code", "r", "price")]
+ms_fleet_units(sys)
+```
+
+The fleet is counted in **vessels**: 300 trawlers fishing up to 200 days a
+year (3 days per trip), 80 purse seiners (180 days) and 3000 small-scale
+boats (150 days). A small-scale boat-day has 0.075 of the fishing power of
+an industrial vessel-day. Days, trips and active vessels are three views of
+the same effort.
+
+Every vessel has a **home landing site** and a **range**: small-scale boats
+15 km (only the coast in front of their site), trawlers 60 km (the inner
+shelf easily, the outer shelf 70 km offshore only partly), purse seiners
+150 km. The reach of a ground is the share of a fishing day spent fishing
+there; the rest is travel.
+
+```{r}
+ms_frame(sys)
+round(sys$reach["trawl", "Harbour", ], 2)
+```
+
+The status quo is the **open-access equilibrium**: every vessel that covers
+its costs goes fishing. Daily costs and catchability were calibrated, with
+the sites and ranges in place, so that each stock sits at its 2024 status
+from mmsyapp. Today every registered vessel fishes (overcapacity). Anchovy
+has no assessment and is left free (lightly fished).
+
+```{r}
+sq <- ms_status_quo(sys, capacity = sys$capacity, gamma = 1.5, years = 300)
+ms_fleet_units(sys, sq)
+round(sq$BBmsy, 2)
+```
+
+```{r, fig.height = 4.5, fig.width = 6.5}
+plot_kobe(list("Status quo" = sq), sys)
+```
+
+## Card 1: from one shared fleet to many fleets
+
+**Question.** What changes when fishers choose where to fish?
+
+**Do.** App tab *3. Yield curves*: compare "Shared q" (the mseSEA model:
+one effort pool, fixed catchability for all stocks) with "Profit-seeking
+fleets". In R:
+
+```{r, fig.height = 4}
+mult <- c(0, 10^seq(-1.5, log10(3), length.out = 15))
+curves <- list("Shared q (mseSEA)" = ms_shared_q_curve(sys, sq),
+               "Profit-seeking fleets" = ms_yield_curve(sys, sq$E_seg, mult, years = 150, gamma = 1.5))
+plot_yield_curves(curves, ref = sq, sys = sys)
+```
+
+**Look for.** With a shared fleet, yield rises and falls as effort scales,
+the textbook dome. With profit-seeking fleets, effort moves away from
+depleted stocks to the profitable ones, and the curve flattens.
+
+**Discuss.** Which assumption is closer to the fishery you know? Why does
+the slow shark stock decline under both?
+
+## Card 2: who catches what, and the choke stock
+
+**Question.** How much fishing keeps every stock safe?
+
+**Do.** Tab *1. Set-up*, catchability plot: who catches the sharks? Tab *4.
+Safeguarded MMSY*: maximise yield with caps by segment.
+
+```{r}
+opt <- ms_optimise(sys, "yield", levers = names(sys$segments), upper = sys$capacity,
+                   gamma = 1.5, years = 100, capacity = sys$capacity, n = 7, zoom = 3)
+ms_fleet_units(sys, opt)
+round(opt$BBmsy, 2)
+```
+
+**Look for.** Which stock ends lowest, and is it held at Bpa (0.5 Bmsy)?
+If so, it is the **choke stock** that limits the solution. Compare the caps
+with the status quo: which fleets are cut most? The result reads in vessels: how many
+active trawlers, purse seiners and small-scale boats.
+
+**Discuss.** The sum of single-stock MSYs is not reachable. Who gives up
+fishing to protect the choke stock, and is that fair?
+
+## Card 3: fixed effort or a harvest control rule
+
+**Question.** Why revise effort every year?
+
+**Do.** Tab *5. Harvest strategy*: tick "Fixed MMSY effort", "HCR,
+value-weighted" and "HCR, weakest link"; run; open the boxplots and the
+decision table.
+
+**Look for.** Fixed effort works at equilibrium, but not when stocks
+decline after bad years or assessment errors. The rule cuts effort below
+the trigger (Bpa = 0.5 Bmsy), at most 20% a year, never below 10%. The
+weakest link protects the sharks but keeps fleets low for decades.
+
+**Discuss.** What does "full effort" mean, and who sets the trigger?
+
+## Card 4: closures and displacement
+
+**Question.** Where does the effort go when a ground is closed?
+
+**Do.** Tab *5*, metier closures: close `TR_inner` from February to May.
+In R:
+
+```{r}
+cl <- ms_closure(sys, "TR_inner", months = 2:5)
+run <- function(s, open = 1) ms_simulate(s, matrix(s$capacity, 1), 300, capacity = matrix(s$capacity, 1),
+                                         gamma = 1.5, avg_years = 20, open = open)
+x0 <- run(sys); x1 <- run(sys, cl)
+days <- function(x) setNames(round(colMeans(x$E_metier[, 1, ])), dimnames(sys$reach)[[3]])
+status <- function(x) setNames(round(colMeans(x$B[, 1, ]) / (sys$K / 2), 2), sp$code)
+rbind(open = days(x0), closed = days(x1))
+rbind(open = status(x0), closed = status(x1))
+```
+
+**Look for.** Closed days do not disappear: trawlers move to the outer
+shelf, where the sharks are. But the outer shelf is at the edge of their
+range, so most of those days are spent travelling, the fishing they do
+falls, and sharks and threadfin breams recover.
+
+**Discuss.** Would the closure still help if trawlers could reach the outer
+shelf easily? When does a closure only move the problem?
+
+## Card 5: landing sites and fishing range
+
+**Question.** Who can reach which grounds, and what if that changes?
+
+**Do.** Tab *1*: read the *Landing sites* table, then raise the trawl range
+from 60 to 120 km. In R:
+
+```{r}
+far <- training_system(range = c(trawl = 120))
+x2 <- run(far)
+rbind(range_60 = days(x0), range_120 = days(x2))
+rbind(range_60 = status(x0), range_120 = status(x2))
+```
+
+**Look for.** With a longer range, trawlers fish the outer shelf several
+times more, and the sharks and threadfin breams decline. Range, not only
+the number of vessels, decides where the fishing goes. These are the
+quantities a **frame survey** counts by site (see the casimir catch survey
+trainer).
+
+**Discuss.** How would you find out each fleet's range? Is a limit on
+engine power a management measure?
+
+## Card 6: what the rule can see
+
+**Question.** What if only some stocks are assessed?
+
+**Do.** Tab *5*: tick "HCR weakest link" and "HCR, indicator species"
+(with the weakest link); run.
+
+**Look for.** With indicator species only, the rule cannot see the sharks:
+it cuts less, and the sharks decline unnoticed. With all stocks assessed,
+the rule protects them at a cost in catch.
+
+**Discuss.** Which stocks would you monitor first, and why? This links the
+management simulation to the data and assessments that come first.
+
+## Where next
+
+* How the model works, with equations: `vignette("how-it-works")`.
+* All management options in a real-world context:
+  `vignette("management-options")`.
+* The functions step by step: `vignette("mmsyFM")`.
+* How the case studies were set up: `vignette("scenario-setup")`.
