@@ -33,6 +33,7 @@ reference:
   - got_system_draft
   - adriatic_system_draft
   - training_system
+  - reef_system
   - got_species
   - ms_fleet_units
   - ms_frame

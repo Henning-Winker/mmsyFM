@@ -1,5 +1,14 @@
 # mmsyFM 0.1.0
 
+## 14 December 2026: coral-reef training system
+
+* `reef_system()`: a small-scale multi-gear reef fishery (rabbitfish,
+  emperor, snapper, blacktip reef shark; trap, hook and line and gillnet
+  metiers on lagoon, reef and slope grounds; eight landing sites; gillnetters
+  with the widest range), built from the cpueTargeting reef logbook
+  (`data-raw/reef_build.R`) so that a CPUE exercise and a management exercise
+  share one fishery.
+
 ## 5 December 2026: fleet units, landing sites, training system
 
 * Operating model for multispecies assessments (multispecies JABBA3):
