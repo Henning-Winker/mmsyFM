@@ -40,7 +40,8 @@ Each segment is one gear (loyalty 1).
 \strong{Landing sites and range.} Eight landing sites (beaches, markets,
 jetties) with the vessels of each gear based there. Trap canoes (8 km) and
 hook-and-line canoes (16 km) fish in front of their site; gillnetters
-range widest (30 km).
+range widest (30 km). These are the 2021-2025 ranges: in the logbook, hook
+and line doubled its range over 1985-2010 and gillnets over 1995-2020.
 
 Daily costs and catchability were calibrated, with the sites and ranges
 in place, to the logbook's 2021-2025 shares of days by gear and B/Bmsy.
