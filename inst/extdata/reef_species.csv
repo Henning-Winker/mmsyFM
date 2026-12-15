@@ -1,0 +1,5 @@
+"species","code","group","r","K","price","season_amp","season_peak","F_cap","dep_init","dep_now","plan","unit"
+"Siganus sutor","RBF","reef fish",1,3000,3,0,1,1.95,0.321642950369437,NA,NA,NA
+"Lethrinus mahsena","EMP","reef fish",0.5,8000,6,0,1,1.95,0.3229545462843,NA,NA,NA
+"Lutjanus bohar","SNP","reef fish",0.4,6000,7,0,1,1.95,0.44316649586997,NA,NA,NA
+"Carcharhinus melanopterus","BRS","shark",0.1,3000,5,0,1,1.95,0.234535560786744,NA,NA,NA

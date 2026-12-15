@@ -179,3 +179,51 @@ training_system <- function(range = NULL) {
   if (!is.null(range)) sys <- ms_set_range(sys, range)
   sys
 }
+
+#' Coral-reef training system (FLOSS reef example)
+#'
+#' A small-scale multi-gear reef fishery for training, with the four species
+#' and three gears of the FLOSS reef example and the seabed, stocks, landing
+#' sites and fishing ranges of the cpueTargeting reef logbook
+#' (`cpueTargeting::reef_logbook_settings()`), so that a CPUE exercise on the
+#' logbook and a management exercise here share one fishery.
+#'
+#' | Stock | Teaches |
+#' |---|---|
+#' | Whitespotted rabbitfish (fast; lagoon and seagrass; traps) | a productive inshore stock with a small footprint |
+#' | Mahsena emperor (broadest habitat; all gears) | a shared resource |
+#' | Two-spot red snapper (slope and banks; hook and line) | an adult-selective target |
+#' | Blacktip reef shark (very slow; gillnet and line by-catch) | the choke stock |
+#'
+#' **Gear métiers.** Trap, hook and line and gillnet, each on the depth
+#' grounds it uses in the logbook: lagoon and seagrass (< 10 m), reef and reef
+#' edge (10-40 m), reef slope and banks (> 40 m). Catchability comes from the
+#' overlap of each stock's carrying capacity in the logbook with each ground
+#' ([ms_landscape()]) times the FLOSS relative catchability of the gear.
+#' Each segment is one gear (loyalty 1).
+#'
+#' **Landing sites and range.** Eight landing sites (beaches, markets,
+#' jetties) with the vessels of each gear based there. Trap canoes (8 km) and
+#' hook-and-line canoes (16 km) fish in front of their site; gillnetters
+#' range widest (30 km). These are the 2021-2025 ranges: in the logbook, hook
+#' and line doubled its range over 1985-2010 and gillnets over 1995-2020.
+#'
+#' Daily costs and catchability were calibrated, with the sites and ranges
+#' in place, to the logbook's 2021-2025 shares of days by gear and B/Bmsy.
+#' The depletion targets of the logbook are indicative. Build script:
+#' `data-raw/reef_build.R` in the source repository.
+#'
+#' @param range optional named vector of ranges (km) by segment, see
+#'   [ms_set_range()]. The calibration is not redone.
+#' @return An `ms_system`.
+#' @seealso [training_system()], [ms_set_range()], [ms_frame()]
+#' @export
+#' @examples
+#' sys <- reef_system()
+#' sys
+#' ms_frame(sys)
+reef_system <- function(range = NULL) {
+  sys <- read_ms_system(system.file("extdata", package = "mmsyFM"), "reef")
+  if (!is.null(range)) sys <- ms_set_range(sys, range)
+  sys
+}

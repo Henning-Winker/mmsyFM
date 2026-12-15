@@ -117,11 +117,17 @@ ui <- navbarPage(
       sidebarPanel(width = 3,
         selectInput("preset", info("preset", "System"), c("Atlantic example" = "atlantic",
           "Gulf of Thailand (draft)" = "got", "Gulf of Thailand training" = "training",
+          "Coral reef simple (training)" = "reef",
           "Adriatic demersal (draft)" = "adriatic", "Upload tables" = "upload")),
         conditionalPanel("input.preset == 'training'", p(class = "note draft",
           "For training, not for advice: 6 stocks (shrimps, Indo-Pacific mackerel, anchovies, squids, threadfin breams, sharks),",
           "trawl / purse seine / small-scale counted in vessels, fishing from three landing sites within their range.",
           "Stock data from mmsyapp; prices and costs are indicative. Exercises: tab Training cards.")),
+        conditionalPanel("input.preset == 'reef'", p(class = "note draft",
+          "For training, not for advice: a small-scale coral-reef fishery with 4 stocks (rabbitfish, emperor, snapper, blacktip reef shark)",
+          "and three gears (trap, hook and line, gillnet) fishing lagoon, reef and slope grounds from eight landing sites;",
+          "trap and hook-and-line canoes fish close to their site, gillnetters range widest. Built from the cpueTargeting reef logbook",
+          "(FLOSS reef example); depletion and costs are indicative.")),
         conditionalPanel("input.preset == 'got'", p(class = "note draft",
           "Draft: 20 stock groups (from mmsyapp), trawl / purse seine / small-scale with coastal zoning.",
           "Prices, gear overlaps and costs are indicative; the stocks are conditioned on the 2024 depletions where available.")),
@@ -327,6 +333,7 @@ server <- function(input, output, session) {
                     input$season_amp), {
     sys <- if (input$preset == "atlantic") atlantic_system() else if (input$preset == "got") got_system_draft() else
       if (input$preset == "training") training_system() else
+      if (input$preset == "reef") reef_system() else
       if (input$preset == "adriatic") adriatic_system_draft() else {
       req(input$f_species, input$f_metiers, input$f_q, input$f_segments)
       rd <- function(f) utils::read.csv(f$datapath, check.names = FALSE, stringsAsFactors = FALSE)

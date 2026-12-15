@@ -77,6 +77,7 @@ See `vignette("scenario-setup")` for a worked example (Gulf of Thailand) and `vi
 - [x] Adriatic demersal draft (`adriatic_system_draft()`): GFCM GSAs 17-18 management plan; hake, red mullet, sole, rose shrimp, Norway lobster in four functional units, mantis shrimp, cuttlefish; trawl, rapido, nets and pots, two longline fleets; distributions from Panzeri et al. (2024); conditioned on the assessed F/Fmsy, projections from the assessed biomass; management-plan rules (plan stocks and fleets, Norway lobster as one or four units).
 - [x] Fleet units (vessels, days per vessel, trips) and landing sites with fishing range (after cpueTargeting/casimir); `ms_fleet_units()`, `ms_frame()`.
 - [x] Gulf of Thailand training system (`training_system()`) with teaching cards (`vignette("training")`).
+- [x] Coral reef simple training system (`reef_system()`, Shiny preset "Coral reef simple"): trap, hook and line and gillnet on lagoon, reef and slope grounds, eight landing sites; the same fishery as the cpueTargeting reef logbook.
 - [x] Monthly (seasonal) closures; habitat landscape for catchability (`ms_landscape()`).
 - [x] Performance statistics in the mseviz format (`ms_perf()`), boxplots, trade-offs and colour-coded decision tables (`plot_quilt()`).
 - [ ] CPUE-based rules (observation model); SSCOM-type effort dynamics (Thorson et al. 2013); real prices and costs for the Gulf of Thailand.

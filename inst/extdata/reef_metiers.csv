@@ -1,0 +1,9 @@
+"metier","tactic","ground","cost","x","y"
+"Trap_lagoon","Trap","lagoon and seagrass (< 10 m)",25.7602597234722,5.3,NA
+"Trap_reef","Trap","reef and reef edge (10-40 m)",7.73082634959708,12.3,NA
+"Line_lagoon","Hook and line","lagoon and seagrass (< 10 m)",24.343465989616,8,NA
+"Line_reef","Hook and line","reef and reef edge (10-40 m)",53.1261605110912,18.4,NA
+"Line_slope","Hook and line","reef slope and banks (> 40 m)",13.9900165837108,27.4,NA
+"Gillnet_lagoon","Gillnet","lagoon and seagrass (< 10 m)",36.4944268201764,7.9,NA
+"Gillnet_reef","Gillnet","reef and reef edge (10-40 m)",45.5824772460613,19,NA
+"Gillnet_slope","Gillnet","reef slope and banks (> 40 m)",10.9027249126098,28.8,NA
